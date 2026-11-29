@@ -34,6 +34,46 @@ function mapRow(row: any): CallClip {
   };
 }
 
+export type ScheduleFromStatus = "ready" | "publish_error";
+
+export class StaleClipError extends Error {
+  constructor() {
+    super("This clip changed since you loaded it. Check its current status and try again.");
+    this.name = "StaleClipError";
+  }
+}
+
+/**
+ * Move a clip to 'scheduled' only if it is still in the status the user saw.
+ * A stale tab must not pull a clip the publisher already claimed ('posting')
+ * back to 'scheduled': a second run could post it twice and posts cannot be
+ * deleted. Zero matched rows means the card was stale.
+ */
+export async function guardedClipUpdate(
+  client: { from: (t: string) => any },
+  id: string,
+  seenStatus: ClipStatus,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  const { data, error } = await client
+    .from("video_shorts")
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", seenStatus)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new StaleClipError();
+}
+
+export function scheduleClipGuarded(
+  client: { from: (t: string) => any },
+  id: string,
+  seenStatus: ScheduleFromStatus,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  return guardedClipUpdate(client, id, seenStatus, { ...patch, status: "scheduled" });
+}
+
 const RENDERER_URL = import.meta.env.VITE_CLIP_RENDERER_URL || "";
 
 export function useCallClips(statusFilter: ClipStatus[] | "all" = "all") {
@@ -84,9 +124,26 @@ export function useCallClips(statusFilter: ClipStatus[] | "all" = "all") {
     [fetchClips]
   );
 
+  // Approve/reject are offered on 'pending' cards only. Matching that status stops a
+  // stale tab from overwriting a clip that has since been rendered or published.
+  const guarded = useCallback(
+    async (id: string, seenStatus: ClipStatus, patch: Record<string, unknown>): Promise<boolean> => {
+      try {
+        await guardedClipUpdate(supabase, id, seenStatus, patch);
+        await fetchClips();
+        return true;
+      } catch (e) {
+        toastError("update clip", e);
+        if (e instanceof StaleClipError) await fetchClips();
+        return false;
+      }
+    },
+    [fetchClips]
+  );
+
   const approve = useCallback(
-    async (id: string) => {
-      await update(id, { status: "approved" });
+    async (id: string, seenStatus: "pending" | "render_error" = "pending") => {
+      if (!(await guarded(id, seenStatus, { status: "approved" }))) return;
       toastSuccess("Approved, render starting");
       if (RENDERER_URL) {
         try {
@@ -100,28 +157,40 @@ export function useCallClips(statusFilter: ClipStatus[] | "all" = "all") {
         }
       }
     },
-    [update]
+    [guarded]
   );
 
   const reject = useCallback(
     async (id: string) => {
-      await update(id, { status: "rejected" });
-      toastSuccess("Rejected");
+      if (await guarded(id, "pending", { status: "rejected" })) toastSuccess("Rejected");
     },
-    [update]
+    [guarded]
   );
 
   const schedule = useCallback(
-    async (id: string, scheduledAt: string, postCopy: string, igCrossPost: boolean) => {
-      await update(id, {
-        status: "scheduled",
-        scheduled_at: scheduledAt,
-        post_copy_linkedin: postCopy,
-        instagram_cross_post: igCrossPost,
-      });
+    async (
+      id: string,
+      scheduledAt: string,
+      postCopy: string,
+      igCrossPost: boolean,
+      seenStatus: ScheduleFromStatus,
+    ) => {
+      try {
+        await scheduleClipGuarded(supabase, id, seenStatus, {
+          scheduled_at: scheduledAt,
+          post_copy_linkedin: postCopy,
+          instagram_cross_post: igCrossPost,
+        });
+      } catch (e) {
+        toastError("schedule clip", e);
+        // Refetch only for a stale card; an ordinary write error keeps the user's edits mounted.
+        if (e instanceof StaleClipError) await fetchClips();
+        return;
+      }
+      await fetchClips();
       toastSuccess("Scheduled");
     },
-    [update]
+    [fetchClips]
   );
 
   return { clips, loading, refresh: fetchClips, update, approve, reject, schedule };

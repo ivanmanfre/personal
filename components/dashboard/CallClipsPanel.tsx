@@ -91,7 +91,7 @@ const StatusBadge: React.FC<{ status: ClipStatus }> = ({ status }) => {
 
 interface InboxClipCardProps {
   clip: CallClip;
-  onApprove: () => void;
+  onApprove: (seenStatus: 'pending' | 'render_error') => void;
   onReject: () => void;
 }
 
@@ -104,7 +104,7 @@ const InboxClipCard: React.FC<InboxClipCardProps> = ({ clip, onApprove, onReject
 
   const handleApprove = async () => {
     setApproving(true);
-    try { await onApprove(); } finally { setApproving(false); }
+    try { if (clip.status === 'pending' || clip.status === 'render_error') await onApprove(clip.status); } finally { setApproving(false); }
   };
 
   const handleReject = async () => {
@@ -284,7 +284,7 @@ const InboxClipCard: React.FC<InboxClipCardProps> = ({ clip, onApprove, onReject
 
 interface ReadyClipCardProps {
   clip: CallClip;
-  onSchedule: (id: string, scheduledAt: string, postCopy: string, igCrossPost: boolean) => Promise<void>;
+  onSchedule: (id: string, scheduledAt: string, postCopy: string, igCrossPost: boolean, seenStatus: 'ready' | 'publish_error') => Promise<void>;
 }
 
 const ReadyClipCard: React.FC<ReadyClipCardProps> = ({ clip, onSchedule }) => {
@@ -298,7 +298,8 @@ const ReadyClipCard: React.FC<ReadyClipCardProps> = ({ clip, onSchedule }) => {
 
   const handleSchedule = async () => {
     setScheduling(true);
-    try { await onSchedule(clip.id, scheduledAt, postCopy, igCross); }
+    if (clip.status !== 'ready' && clip.status !== 'publish_error') return;
+    try { await onSchedule(clip.id, scheduledAt, postCopy, igCross, clip.status); }
     finally { setScheduling(false); }
   };
 
@@ -622,7 +623,7 @@ export const CallClipsPanel: React.FC = () => {
               <div key={clip.id} className="px-1 py-1">
                 <InboxClipCard
                   clip={clip}
-                  onApprove={() => approve(clip.id)}
+                  onApprove={(seen) => approve(clip.id, seen)}
                   onReject={() => reject(clip.id)}
                 />
               </div>
