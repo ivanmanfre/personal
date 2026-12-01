@@ -223,7 +223,7 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
               transition={{ x: { type: 'spring', stiffness: 300, damping: 30 }, rotate: { type: 'spring', stiffness: 300, damping: 30 }, opacity: { duration: 0.2 } }}
               className="absolute inset-0 overflow-y-auto overscroll-contain scroll-quiet"
             >
-              <div className={`mx-auto max-w-[1320px] ${phone ? 'px-3 pt-4 pb-40' : 'px-8 py-10'} grid gap-10 md:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_330px_250px] lg:gap-12 xl:gap-10`}>
+              <div className={`mx-auto max-w-[1320px] ${phone ? 'px-3 pt-4 pb-40' : 'px-8 py-10'} grid gap-10 md:justify-center md:grid-cols-[minmax(0,600px)_340px] xl:grid-cols-[minmax(0,600px)_330px_250px] lg:gap-12 xl:gap-10`}>
                 <div className="min-w-0 md:pl-11 md:row-span-2">
                   <div className="flex items-start justify-between gap-3 mb-5 px-1 md:px-0">
                     <h2 className="display text-[24px] sm:text-[30px] min-w-0">{post.title}</h2>
