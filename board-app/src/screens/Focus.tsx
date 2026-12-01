@@ -223,7 +223,7 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
               transition={{ x: { type: 'spring', stiffness: 300, damping: 30 }, rotate: { type: 'spring', stiffness: 300, damping: 30 }, opacity: { duration: 0.2 } }}
               className="absolute inset-0 overflow-y-auto overscroll-contain scroll-quiet"
             >
-              <div className={`mx-auto max-w-[1320px] ${phone ? 'px-3 pt-4 pb-40' : 'px-8 py-10'} grid gap-10 md:justify-center md:grid-cols-[minmax(0,600px)_340px] xl:grid-cols-[minmax(0,600px)_330px_250px] lg:gap-12 xl:gap-10`}>
+              <div className={`mx-auto max-w-[1320px] ${phone ? 'px-3 pt-4 pb-40' : 'px-8 py-10'} grid gap-10 md:justify-center md:grid-cols-[minmax(0,600px)_340px] min-[75rem]:grid-cols-[minmax(0,600px)_330px_250px] lg:gap-12 min-[75rem]:gap-10`}>
                 <div className="min-w-0 md:pl-11 md:row-span-2">
                   <div className="flex items-start justify-between gap-3 mb-5 px-1 md:px-0">
                     <h2 className="display text-[24px] sm:text-[30px] min-w-0">{post.title}</h2>
@@ -256,7 +256,7 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
                   )}
                   {phone && !editing && <p className="mt-3 text-center text-[12px] text-mute">Swipe right to approve, left for later. Tap a line to leave a note.</p>}
                 </div>
-                <aside className="min-w-0 px-1 md:px-0 md:col-start-2 md:row-start-1 xl:col-start-3 md:sticky md:top-10 self-start order-3 md:order-none">
+                <aside className="min-w-0 px-1 md:px-0 md:col-start-2 md:row-start-1 min-[75rem]:col-start-3 min-[75rem]:sticky min-[75rem]:top-10 self-start order-3 md:order-none">
                   {!phone && (
                     <div className="grid gap-2.5 mb-8">
                       {canApprove
@@ -271,7 +271,7 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
                   )}
                   <Why post={post} />
                 </aside>
-                <div className="min-w-0 px-1 md:px-0 md:col-start-2 md:row-start-2 xl:row-start-1 order-2 md:order-none max-md:pt-2 xl:border-l xl:pl-10 hair">
+                <div className="min-w-0 px-1 md:px-0 md:col-start-2 md:row-start-2 min-[75rem]:row-start-1 order-2 md:order-none max-md:pt-2 min-[75rem]:border-l min-[75rem]:pl-10 hair">
                   <Comments post={post} m={m} onLine={setLine} focusNote={focusNote} onFocused={clearFocus} />
                 </div>
               </div>
