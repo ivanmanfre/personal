@@ -41,6 +41,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SCAN_HERO: ${{ vars.SCAN_HERO || '0' }}
+          VITE_SCAN_STUDIO: ${{ vars.SCAN_STUDIO || '0' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_DASHBOARD_HASH: ${{ secrets.VITE_DASHBOARD_HASH }}
           VITE_CLAUDE_CODE_URL: ${{ secrets.VITE_CLAUDE_CODE_URL }}
@@ -106,6 +107,7 @@ jobs:
           VITE_SCAN_ORIGIN: https://inboundonsteroids.com
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SCAN_HERO: ${{ vars.SCAN_HERO || '0' }}
+          VITE_SCAN_STUDIO: ${{ vars.SCAN_STUDIO || '0' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_DASHBOARD_HASH: ${{ secrets.VITE_DASHBOARD_HASH }}
           VITE_CLAUDE_CODE_URL: ${{ secrets.VITE_CLAUDE_CODE_URL }}
@@ -321,7 +323,7 @@ jobs:
           rsync -a --exclude CNAME \
             --exclude 'effektify-flow-diagram' --exclude 'share' --exclude 'content-system' \
             --exclude 'content-system-walkthrough.md' --exclude 'cases' --exclude 'film' \
-            --exclude 'ivan-*' --exclude 'profile.jpg' --exclude 'og-scorecard.png' --exclude 'callbrief-*' \
+            --exclude 'ivan-*' --exclude 'scan-studio' --exclude 'profile.jpg' --exclude 'og-scorecard.png' --exclude 'callbrief-*' \
             dist/ /tmp/rise-site/scan/
           # Bare /scan/ would serve the SPA shell (Ivan-branded default OG) on Rise's
           # white-label domain, so replace it with a redirect to Rise's resources home.

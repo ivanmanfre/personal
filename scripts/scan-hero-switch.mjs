@@ -14,3 +14,7 @@ export const hasScanV2 = (switchValue, hero) => scanHeroOn(switchValue) && heroP
 export const teamSlugs = (rows, switchValue) => Array.isArray(rows)
  ? rows.filter((r) => r && r.company_slug && hasScanV2(switchValue, r.hero)).map((r) => r.company_slug)
  : [];
+
+/** The studio scan layout (the approved studio page, filled from each scan) is on only when its own build
+ *  variable, VITE_SCAN_STUDIO, is exactly '1'. Unset, '0' or anything else keeps the layout the page has today. */
+export const scanStudioOn = (value) => value === '1';

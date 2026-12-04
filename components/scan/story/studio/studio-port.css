@@ -1,0 +1,55 @@
+/* What the data-driven port adds on top of the kit sheets (studio-scan.css): the scan's own brand art in the kit's frames,
+   and the thin-scan fallbacks. Scoped to html.st like the rest. */
+
+/* Brand slides (BrandSlide) and the stored cover inside the kit's frames. */
+html.st .sx-slide{position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:1/1.25;background:var(--sx-dark,#151515)}
+html.st .sx-slide>.brand-slide{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}
+html.st .bp-strip>.sx-slide{flex:0 0 100%;scroll-snap-align:start}
+html.st .sx-cover{display:block;width:100%;height:100%;object-fit:cover;background:var(--sx-dark,#151515)}
+html.st .sx-cover-drawn{overflow:hidden}
+html.st .rv-edition .sx-cover,html.st .rv-edition .sx-slide{border-radius:3px}
+html.st .rv-edition-kit{aspect-ratio:1/1;height:auto}
+html.st .rv-edition-kit .sx-cover{aspect-ratio:1/1}
+html.st .sx-post-cover{aspect-ratio:1/1;overflow:hidden;background:var(--sx-dark,#151515)}
+html.st .sx-post-cover .sx-cover{height:100%}
+html.st .bp-stack.sx-stack{aspect-ratio:1/1;width:min(260px,80%);overflow:hidden;border-radius:4px;box-shadow:0 24px 50px #0006}
+
+/* Fewer than three drafts: the feed keeps readable columns. */
+html.st .bp-feed.sx-feed-2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px}
+html.st .bp-feed.sx-feed-1{grid-template-columns:minmax(0,1fr);max-width:450px}
+@media(max-width:560px){html.st .bp-feed.sx-feed-2{grid-template-columns:1fr}}
+
+html.st .sx-av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#d8cfc2;color:#2b241e;font:600 15px/1 StudioSans,system-ui;flex:none}
+html.st .sx-brain{margin-top:12px}
+
+/* Lead magnet page in the scan's brand. */
+html.st .sx-lm .lm-hero{background:var(--sx-dark,#16181a)}
+html.st .sx-lm .lm-form button{background:var(--sx-accent,#b8402c);color:var(--sx-accent-ink,#fff)}
+html.st .sx-lm .lm-waves{color:var(--sx-accent,#b8402c)}
+html.st .sx-lm .lm-hero h3{font-family:var(--sx-brand-font),StudioDisplay,system-ui!important;max-width:16ch}
+html.st .sx-site-mark{display:inline-flex;align-items:center;min-height:22px;margin-right:auto}
+html.st .sx-site-mark .brand-mark{max-width:140px;object-fit:contain}
+html.st .sx-site-mark .brand-wordmark{font:700 16px/1 var(--sx-brand-font),system-ui;color:#16181a}
+html.st .sx-lm-preview{padding:0 0 18px;color:#16181a}
+
+/* Profile: a scan with no stored banner gets a plain brand band; proposed Featured text reads as text. */
+html.st .sx-banner-blank{width:100%;aspect-ratio:4/1;background:linear-gradient(120deg,var(--sx-dark,#24211d),var(--sx-accent,#6b5a48))}
+html.st .kp p.sx-featured{font-size:13px;line-height:1.45}
+html.st .sx-act-art{aspect-ratio:1/1}
+html.st .sx-act-text{margin:0;padding:12%;font:600 7cqw/1.25 var(--sx-brand-font),system-ui;background:var(--sx-light,#f3efe6);color:var(--sx-dark,#16181a);height:100%}
+
+/* Target: long values (the project signal) drop to body size so the row stays short. */
+html.st .go-target dl>div.sx-long dd{font-size:clamp(15px,1.2vw,18px)!important;line-height:1.4!important;letter-spacing:0!important}
+
+/* Buyers: one panel only when the scan has only one side. */
+html.st .rv-panels.sx-one{grid-template-columns:minmax(0,1fr);max-width:760px}
+
+/* Signal card: the signal we watch for, as written in the scan. */
+html.st .ob-post.sx-signal{position:relative;padding:30px 18px 16px}
+html.st .ob-post.sx-signal p{margin:0}
+
+/* Shop-window tiles built from the scan's own slide and post. */
+html.st .az-nw .sx-tile{display:flex;align-items:flex-end;width:100%;height:100%;padding:10%;background:var(--sx-dark,#151515);color:var(--sx-light,#f3efe6);font:700 11px/1.15 var(--sx-brand-font),system-ui;overflow:hidden}
+html.st .az-nw .sx-tile-light{background:var(--sx-light,#f3efe6);color:var(--sx-dark,#151515)}
+html.st .az-nw .sx-tile b{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+html.st .az-nw img{width:100%;height:100%;object-fit:cover}

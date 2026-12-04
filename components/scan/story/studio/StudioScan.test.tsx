@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import React from 'react';
+import {describe, it, expect, afterEach, vi} from 'vitest';
+import {render, cleanup, waitFor} from '@testing-library/react';
+import {readFileSync} from 'node:fs';
+import '../v2/__fixtures__/dom';
+import ScanStoryReport from '../ScanStoryReport';
+import {toStoryFixture} from '../adapter';
+import {validateEdition} from '../validate';
+import {scanStudioOn} from '../../../../scripts/scan-hero-switch.mjs';
+import {bannerLines, bookingLabel, brandName, hasBuyerReport, withArticle} from './data';
+import rich from '../../../dev/scanlab/v2-rich.json';
+import thin from '../../../dev/scanlab/v2-thin.json';
+import ownOnly from '../../../dev/scanlab/v2-own-only.json';
+// Every fixture here is an invented scan (dev/scanlab). No real prospect appears in this file.
+
+// The motion layer is a browser-only enhancement (it measures SVG paths and transforms that jsdom lacks); the local
+// Playwright renders cover it. Here the page content is under test, so the layer is a no-op.
+vi.mock('./layer.js', () => ({startStudioLayer: () => () => {}}));
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+
+const load = (row: any) => {
+ const fixture = toStoryFixture(row), {edition, errors} = validateEdition(row.report_json.content_system.story_v1, fixture, true);
+ if (!edition) throw new Error(errors.join('; '));
+ return {fixture, edition};
+};
+const studio = async (row: any, patch: Record<string, unknown> = {}) => {
+ vi.stubEnv('VITE_SCAN_HERO', '1'); vi.stubEnv('VITE_SCAN_STUDIO', '1');
+ const {fixture, edition} = load(row);
+ const r = render(<ScanStoryReport fixture={fixture} edition={{...edition, ...patch}}/>);
+ await waitFor(() => expect(r.container.querySelector('.story-plan-studio')).toBeTruthy(), {timeout: 5000});
+ return r;
+};
+// Every word about a prospect comes from that scan: nothing about one scan may show up on another one's page.
+const words = (row: any) => {
+ const cs = row.report_json.content_system, s = cs.story_v1;
+ return [s.founderName, s.companyName, ...((cs.competitor_engagers?.people || []).slice(0, 5).map((p: any) => p.name))].filter(Boolean) as string[];
+};
+
+describe('scanStudioOn', () => {
+ it.each([[undefined, false], [null, false], ['0', false], ['1', true], ['true', false], [' 1', false], ['', false], [1, false]])('%j -> %s', (value, on) => {
+  expect(scanStudioOn(value)).toBe(on);
+ });
+ it('the app reads its own switch, and the deploy defaults it off', () => {
+  const src = readFileSync('components/scan/story/ScanStoryReport.tsx', 'utf8');
+  expect(src).toContain('scanStudioOn(import.meta.env.VITE_SCAN_STUDIO)');
+  const deploy = readFileSync('.github/workflows/deploy.yml', 'utf8');
+  expect(deploy.match(/VITE_SCAN_STUDIO: \$\{\{ vars\.SCAN_STUDIO \|\| '0' \}\}/g)?.length).toBe(2);
+ });
+});
+
+describe('studio scan layout', () => {
+ it('switch off keeps the V2 page', async () => {
+  vi.stubEnv('VITE_SCAN_HERO', '1');
+  const {fixture, edition} = load(rich);
+  const {container} = render(<ScanStoryReport fixture={fixture} edition={edition}/>);
+  expect(container.querySelector('.story-plan-v2')).toBeTruthy();
+  expect(container.querySelector('.story-plan-studio')).toBeNull();
+  expect(document.documentElement.classList.contains('st')).toBe(false);
+ });
+
+ it('switch on renders the studio page from the scan, with nothing from another scan', async () => {
+  const {container, unmount} = await studio(rich);
+  expect(document.documentElement.classList.contains('st')).toBe(true);
+  const text = container.textContent || '';
+  expect(text).toContain('Prepared for Marta Quillfeather · Lanternfold');
+  expect(text).toMatch(/book a call with Lanternfold/);
+  for (const w of words(thin)) expect(text).not.toContain(w);
+  expect(text).not.toMatch(/undefined|NaN|\{"/);
+  for (const id of ['diagnosis', 'content', 'resource', 'buyers', 'conversations', 'calls', 'stories']) expect(container.querySelector('#' + id), id).toBeTruthy();
+  // the placeholder people in the demos are named, never "example buyer"
+  expect(text).toContain('Sarah');
+  expect(text).not.toMatch(/example buyer/i);
+  // the offer shows no price in this layout
+  expect(container.querySelector('[data-scan-section="offer"]')?.textContent).not.toMatch(/\$\d/);
+  unmount();
+  expect(document.documentElement.classList.contains('st')).toBe(false);
+ });
+
+ it('a thin scan (no outside buyers, no buyer among its own engagers) skips the buyers section and its link', async () => {
+  const {container} = await studio(thin);
+  expect(container.querySelector('#buyers')).toBeNull();
+  expect(container.querySelector('a[href="#buyers"]')).toBeNull();
+  expect(container.textContent).not.toMatch(/0 of \d+ people/);
+  for (const w of words(rich)) expect(container.textContent).not.toContain(w);
+  expect(container.textContent).toContain('Joan');
+ });
+
+ it('own buyers only: the buyers section shows the one panel', async () => {
+  const {container} = await studio(ownOnly);
+  expect(container.querySelector('#buyers .rv-panels.sx-one')).toBeTruthy();
+  expect(container.querySelector('#buyers .rv-funnel')).toBeNull();
+ });
+
+ it('an edition whose brand field holds colours prints the company name instead', async () => {
+  const {container} = await studio(rich, {brand: '{"ink":"#000000","accent":"#0d6efd","surface":"#ffffff"}'});
+  const text = container.textContent || '';
+  expect(text).not.toContain('{"');
+  expect(text).toContain('You subscribed to Lanternfold');
+ });
+});
+
+describe('studio data helpers', () => {
+ it('brandName drops stored colours', () => {
+  expect(brandName('Lanternfold')).toBe('Lanternfold');
+  expect(brandName('{"ink":"#000"}')).toBe('');
+  expect(brandName(undefined)).toBe('');
+ });
+ it('withArticle', () => { expect(withArticle('assessment')).toBe('an assessment'); expect(withArticle('kit')).toBe('a kit'); });
+ it('bookingLabel and bannerLines read the audit fix, with a plain fallback', () => {
+  expect(bookingLabel('Add a booking link labelled Book a free review.')).toBe('Book a free review');
+  expect(bookingLabel('Add a booking link.')).toBe('Book a call');
+  expect(bannerLines('Rewrite the banner text to: Brand films · For founders · Book a call.')).toEqual(['Brand films', 'For founders', 'Book a call']);
+  expect(bannerLines(undefined)).toEqual([]);
+ });
+ it('hasBuyerReport', () => {
+  expect(hasBuyerReport(load(rich).fixture)).toBe(true);
+  expect(hasBuyerReport(load(thin).fixture)).toBe(false);
+  expect(hasBuyerReport(load(ownOnly).fixture)).toBe(true);
+ });
+});

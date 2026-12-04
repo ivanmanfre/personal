@@ -35,7 +35,7 @@ function WorkArtifact({area}: {area: string}) {
  </svg>;
 }
 
-function ArtifactLane({row, index}: {row: Row; index: number}) {
+function ArtifactLane({row, index, resultLabel}: {row: Row; index: number; resultLabel: string}) {
  const ref = useRef<HTMLLIElement>(null);
  const visible = useInView(ref, {margin: '40px 0px 40px 0px'});
  return <li ref={ref} className={`dart-lane ${visible ? 'is-live' : 'is-paused'}`} style={{'--dart-delay': `${index * -.8}s`} as React.CSSProperties}>
@@ -49,12 +49,13 @@ function ArtifactLane({row, index}: {row: Row; index: number}) {
   </div>
   <div className="dart-cell dart-result">
    <div className="dart-arrival" aria-hidden="true"><span className="dart-wire"><i className="dart-signal"/></span><span className="dart-target"/></div>
-   <div className="dart-copy"><span className="dart-tag">After 90 days</span><p>{row.result}</p></div>
+   <div className="dart-copy"><span className="dart-tag">{resultLabel}</span><p>{row.result}</p></div>
   </div>
  </li>;
 }
 
-export function DiagnosisArtifacts({fixture}: {fixture: JourneyFixture}) {
+/** `resultLabel`: the third column's name (the studio layout calls it "90-day goals"). */
+export function DiagnosisArtifacts({fixture, resultLabel = 'After 90 days'}: {fixture: JourneyFixture; resultLabel?: string}) {
  const titleId = useId();
  const diagnosis = fixture.diagnosis as Record<string,Cell> | undefined;
  const pillars = fixture.pillars as Record<string,{found?:string;projected?:string}> | undefined;
@@ -68,8 +69,8 @@ export function DiagnosisArtifacts({fixture}: {fixture: JourneyFixture}) {
   <header className="dart-head"><h2 id={titleId}>Where you are today.<br/>Where this could go.</h2></header>
   <div className="dart-board">
    <div className="dart-band" aria-hidden="true"/>
-   <div className="dart-axis" aria-hidden="true"><span>Today</span><span>Every month with us</span><span>After 90 days</span></div>
-   <ul className="dart-list">{rows.map((row,i) => <ArtifactLane key={row.key} row={row} index={i}/>)}</ul>
+   <div className="dart-axis" aria-hidden="true"><span>Today</span><span>Every month with us</span><span>{resultLabel}</span></div>
+   <ul className="dart-list">{rows.map((row,i) => <ArtifactLane key={row.key} row={row} index={i} resultLabel={resultLabel}/>)}</ul>
   </div>
  </section>;
 }
