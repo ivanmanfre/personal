@@ -21,7 +21,11 @@ export function textAccentOn(accent: string, ground: string, min = 4.5) {
 
 /** The lead's palette as a dark ground, a light ground and an accent that reads on each. */
 export function brandPalette(b: { surface: string; ink: string; accent: string }) {
-  const [dark, light] = lum(b.surface) < lum(b.ink) ? [b.surface, b.ink] : [b.ink, b.surface];
+  const [rawDark, light] = lum(b.surface) < lum(b.ink) ? [b.surface, b.ink] : [b.ink, b.surface];
+  // A mid-grey "dark" (usually a site's body-text grey) reads as a washed-out ground: take a neutral grey near black,
+  // and pull a brand colour only as far as light text needs to read on it.
+  const rgb = [1, 3, 5].map(i => parseInt(rawDark.slice(i, i + 2), 16)), neutral = Math.max(...rgb) - Math.min(...rgb) < 24;
+  const dark = lum(light) >= .35 ? textAccentOn(rawDark, light, neutral ? 14 : 4.5) : rawDark;
   const accentOn = (ground: string) => contrast(b.accent, ground) >= 2.2 ? b.accent : ground === dark ? light : dark;
   return { dark, light, accent: b.accent, accentInk: contrastInk(b.accent), accentOnDark: accentOn(dark), accentOnLight: accentOn(light), textOnDark: textAccentOn(b.accent, dark), textOnLight: textAccentOn(b.accent, light) };
 }
@@ -90,7 +94,7 @@ export function BrandSlide({ index }: { index: number }) {
   const p = brandPalette(plan.resource.brand);
   const first = index === 0, last = index === n - 1 && n > 1;
   // Middle slides sit on the site's own background: a dark site stays dark.
-  const siteDark = plan.resource.brand.surface === p.dark;
+  const siteDark = lum(plan.resource.brand.surface) < lum(plan.resource.brand.ink);
   const ground = first ? p.dark : last ? p.accent : siteDark ? p.dark : p.light;
   const ink = last ? p.accentInk : ground === p.dark ? p.light : p.dark;
   const mark = last ? p.accentInk : ground === p.dark ? p.accentOnDark : p.accentOnLight;
