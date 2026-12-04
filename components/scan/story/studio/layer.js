@@ -51,7 +51,7 @@ export function startStudioLayer(cfg) {
     const body = document.body;
     body.querySelectorAll(':scope > .st-room, :scope > .st-grain, :scope > #stNav, :scope > #st-thread').forEach((n) => n.remove());
     body.insertAdjacentHTML('afterbegin', '<div class="st-room" aria-hidden="true"><div class="st-pool p1"></div><div class="st-pool p2"></div><div class="st-vig"></div></div><div class="st-grain" aria-hidden="true"></div>');
-    body.insertAdjacentHTML('beforeend', `<header class="st-nav" id="stNav"><div class="st-wrap"><a class="st-mark" href="#top" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a><nav aria-label="${cfg.navLabel}"><a class="t" href="#diagnosis">Your plan</a><a class="t" href="#content">The posts</a><a class="t" href="#resource">${cfg.kitLabel}</a><a class="t" href="#conversations">Outreach</a><a class="st-btn" href="${CAL}" target="_blank" rel="noreferrer"><span class="dsk">Book a call with Ivan</span><span class="mob">Book a call</span><i>↗</i></a></nav></div></header>`);
+    body.insertAdjacentHTML('beforeend', `<header class="st-nav" id="stNav"><div class="st-wrap"><a class="st-mark" href="#top" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a><nav aria-label="${cfg.navLabel}"><a class="t" href="#content">The posts</a><a class="t" href="#resource">${cfg.kitLabel}</a><a class="t" href="#conversations">Outreach</a><a class="t" href="#diagnosis">Your plan</a><a class="st-btn" href="${CAL}" target="_blank" rel="noreferrer"><span class="dsk">Book a call with Ivan</span><span class="mob">Book a call</span><i>↗</i></a></nav></div></header>`);
     const hero = $('.rv-hero'); if (hero) hero.id = 'top';
 
     swipes(); words(); counts(); dms(); scene(); closeCut(); carousel(); rack(); rail(); thread(); creepInit();
@@ -322,7 +322,8 @@ export function startStudioLayer(cfg) {
   function buildThread() {
     W = html.clientWidth; H = html.scrollHeight; CH = Math.ceil(innerHeight * 3);
     const mob = mobile(), L = mob ? W * .022 : W * .035, R = mob ? W * .022 : W * .965;
-    const order = ['#diagnosis', '#content', '#resource', '.sp-profile', '#target', '#buyers', '#conversations', '#calls', '#stories', '.sp-close'].map((s) => $(s)).filter(Boolean);
+    // in page order, whatever order the sections are mounted in
+    const order = ['#diagnosis', '#content', '#resource', '.sp-profile', '#target', '#buyers', '#conversations', '#nurture', '#calls', '#stories', '.sp-close'].map((s) => $(s)).filter(Boolean).sort((a, b) => pageY(a) - pageY(b));
     const hero = $('.rv-hero'), pts = [];
     if (hero) pts.push([mob ? L : W * .9, pageY(hero) + hero.offsetHeight * .72]);
     let side = 'R';

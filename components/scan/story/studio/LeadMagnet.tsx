@@ -5,7 +5,7 @@ import type {StoryKind} from '../../../dev/scan-walkthrough/journey/connectedMod
 import {useStory} from '../context';
 import {LeadMagnetPage} from '../LeadMagnetPage';
 import {SkillKit} from '../SkillKit';
-import {BrandMark} from '../BrandSlide';
+import {BrandMark, brandPalette} from '../BrandSlide';
 import {zip} from '../zip';
 import {LmCover} from './Review';
 import {companyOf, firstOf, firstSentence, resourceAddress, resourceNoun, slugify} from './data';
@@ -45,7 +45,7 @@ export function LeadMagnet({fixture, kind}: {fixture: JourneyFixture; kind: Stor
   <ul className="lm-benefits">{benefits.map(([h, t], i) => <li key={h} style={{'--i': i} as React.CSSProperties}><small>{h}</small><p>{t}</p></li>)}</ul>
   <div className="lm-browser sx-lm" style={brand}><div className="lm-bar" aria-hidden="true"><i/><i/><i/><span className="lm-url">{address ? <><b>{address.host}</b>{address.path}</> : <b>{company}: free resources</b>}</span></div>
    <div className="lm-page">
-    <div className="lm-site" aria-hidden="true"><span className="sx-site-mark">{r?.brand ? <BrandMark ground="#f4f1ea" height={22}/> : <b>{company}</b>}</span><span>Free resources</span><span className="lm-site-cta">Book a call</span></div>
+    <div className="lm-site" aria-hidden="true"><span className="sx-site-mark">{r?.brand ? <BrandMark ground={brandPalette(r.brand).light} height={22}/> : <b>{company}</b>}</span><span>Free resources</span><span className="lm-site-cta">Book a call</span></div>
     <div className="lm-hero">
      <div className="lm-hero-copy">{plan.cover?.left && <span className="lm-tag">{plan.cover.left}</span>}
       <h3>{headline}</h3>

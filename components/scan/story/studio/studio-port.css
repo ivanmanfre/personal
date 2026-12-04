@@ -57,3 +57,65 @@ html.st .az-nw img{width:100%;height:100%;object-fit:cover}
 /* The expanded preview sits inside the outer browser frame, which already shows the address: its own bar would show a
    second, different one. */
 html.st .sx-lm-preview .lmp-chrome{display:none}
+
+/* 12-04 (Ivan): the shortlist shows the ICP and the real people found, each kept or left out by the client. */
+html.st .go-target.sl{background:transparent}
+html.st .sl-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:14px;margin:24px 0 16px;align-items:start}
+html.st .sl-icp{background:#f2ede4;color:#201e1b;border-radius:18px;padding:clamp(18px,2.6vw,32px)}
+html.st .sl-icp>small,html.st .sl-signal small{display:block;font:550 11px/1.4 StudioMono,monospace;letter-spacing:.06em;text-transform:uppercase;color:#7a6a5b}
+html.st .sl-icp h3{font:680 clamp(24px,2.4vw,34px)/1.08 StudioDisplay,system-ui;letter-spacing:-.035em;margin:10px 0 16px;color:inherit}
+html.st .sl-chips{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+html.st .sl-chips li{font:550 13px/1.3 StudioSans,system-ui;padding:7px 11px;border:1px solid #cdbfae;border-radius:999px;background:#fbf8f2}
+html.st .sl-signal{margin-top:20px;padding-top:16px;border-top:1px solid #d6cab9}
+html.st .sl-signal p{font:450 15px/1.5 StudioSans,system-ui;margin:7px 0 0;color:#3a332c}
+html.st .sl-list{background:#fbfaf7;color:#1d1b18;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px #0006}
+html.st .sl-bar{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:15px 20px;border-bottom:1px solid #e6dfd4}
+html.st .sl-bar b{font:650 16px/1.2 StudioSans,system-ui}
+html.st .sl-bar span{font:500 13px/1.3 StudioSans,system-ui;color:#6f6458}
+html.st .sl-list ol{list-style:none;margin:0;padding:0}
+html.st .sl-list li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 20px;border-top:1px solid #efe9df;transition:opacity .25s}
+html.st .sl-list li:first-child{border-top:0}
+html.st .sl-av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e0cbb3;color:#2d211b;font:650 13px/1 StudioSans,system-ui;flex:none}
+html.st .sl-who b{display:block;font:650 15px/1.3 StudioSans,system-ui}
+html.st .sl-who small{display:block;font:450 13px/1.35 StudioSans,system-ui;color:#6f6458;margin-top:2px}
+html.st .sl-who p{font:450 14px/1.45 StudioSans,system-ui;margin:6px 0 0;color:#3a332c;max-width:60ch}
+html.st .sl-who em{display:block;font:500 11.5px/1.4 StudioMono,monospace;font-style:normal;color:#8a5a45;margin-top:6px}
+html.st .sl-keep{font:650 13px/1 StudioSans,system-ui;padding:8px 13px;border-radius:999px;border:1px solid #1d1b18;background:#1d1b18;color:#fbfaf7;cursor:pointer;white-space:nowrap}
+html.st .sl-keep[aria-pressed="false"]{background:transparent;color:#6f6458;border-color:#cdbfae}
+html.st .sl-list li.is-out .sl-who{opacity:.45}
+html.st .sl-list li.is-out .sl-who b{text-decoration:line-through}
+html.st .sl-list footer{padding:12px 20px;font:450 13px/1.45 StudioSans,system-ui;color:#6f6458;background:#f4efe6;border-top:1px solid #e6dfd4}
+@media(max-width:760px){html.st .sl-grid{grid-template-columns:1fr}html.st .sl-list li{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:13px 14px}html.st .sl-keep{align-self:start;padding:7px 12px;font-size:12.5px}html.st .sl-bar{padding:13px 14px}}
+
+/* 12-04 (Ivan): the first message to a real buyer, drawn as the post they commented on and the LinkedIn draft. */
+html.st .rv-note.fm{align-items:center}
+html.st .fm-kicker{font:550 11px/1.45 StudioMono,monospace;letter-spacing:.055em;color:#c1b4a6}
+html.st .fm-context h3{margin:9px 0 16px;color:#f0e9e1}
+html.st .fm-post{background:#fbfaf7;color:#1d1b18;border-radius:14px;padding:16px 18px;margin-bottom:12px;box-shadow:0 18px 40px #0005}
+html.st .fm-post header{display:flex;gap:10px;align-items:center}
+html.st .fm-post header b{display:block;font:650 14px/1.3 StudioSans,system-ui}
+html.st .fm-post header small{display:block;font:450 12px/1.3 StudioSans,system-ui;color:#6f6458}
+html.st .rv-buyers .fm .fm-post>p,html.st .fm-post>p{font:450 14px/1.5 StudioSans,system-ui;margin:10px 0 12px;color:#3a332c!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.st .fm-engaged{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding-top:12px;border-top:1px solid #ece5da}
+html.st .fm-engaged b{display:block;font:650 14px/1.3 StudioSans,system-ui}
+html.st .fm-engaged small{display:block;font:450 12px/1.35 StudioSans,system-ui;color:#6f6458}
+html.st .fm-engaged em{font:600 12px/1 StudioSans,system-ui;font-style:normal;padding:6px 9px;border-radius:999px;background:#e5f2e9;color:#1d6b3a}
+html.st .fm-dm{background:#fff;color:#1d1b18;border-radius:16px;overflow:hidden;box-shadow:0 30px 70px #0008;padding:0!important}
+html.st .fm-dm-head{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid #ebe6de}
+html.st .fm-dm-head b{display:block;font:650 15px/1.3 StudioSans,system-ui}
+html.st .fm-dm-head small{display:block;font:450 12.5px/1.35 StudioSans,system-ui;color:#6f6458}
+html.st .fm-thread{padding:14px 16px 18px}
+html.st .fm-day{text-align:center;font:550 11px/1 StudioMono,monospace;letter-spacing:.05em;color:#8b8177;margin:2px 0 14px}
+html.st .fm-from{display:flex;gap:8px;align-items:center;font:650 13px/1 StudioSans,system-ui;margin-bottom:6px}
+html.st .fm-from img,html.st .fm-from .sl-av{width:28px;height:28px;border-radius:50%;object-fit:cover;font-size:11px}
+html.st .rv-buyers .fm .fm-thread p,html.st .fm-thread p{font:450 15px/1.5 StudioSans,system-ui;margin:8px 0 0 36px;padding:10px 14px;border-radius:4px 16px 16px 16px;background:#eef3f8;color:#1d2226!important}
+html.st .fm-compose{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #ebe6de;background:#faf9f7}
+html.st .fm-compose span{font:450 14px/1 StudioSans,system-ui;color:#9a9188}
+html.st .fm-compose i{font:650 13px/1 StudioSans,system-ui;font-style:normal;padding:8px 15px;border-radius:999px;background:#0a66c2;color:#fff}
+
+/* the lead magnet's site bar and buttons in the prospect's brand */
+html.st .sx-lm .lm-site{background:var(--sx-light,#f4f1ea);color:var(--sx-dark,#16181a);font-family:var(--sx-brand-font),StudioSans,system-ui}
+html.st .sx-lm .lm-site-cta{background:var(--sx-accent-on-light,#16181a);color:var(--sx-accent-on-light-ink,#fbfaf7)}
+html.st .sx-lm .lm-form button{background:var(--sx-accent-on-dark,#b8402c);color:var(--sx-accent-on-dark-ink,#fff)}
+html.st .sx-lm .lm-waves{color:var(--sx-accent-on-dark,#b8402c)}
+html.st .sx-lm .lm-hero p,html.st .sx-lm .lm-form input{font-family:var(--sx-brand-font),StudioSans,system-ui}
