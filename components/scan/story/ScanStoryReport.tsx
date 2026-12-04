@@ -36,8 +36,9 @@ export function StoryBody({fixture,edition,legacy=false,onV2Fail}:{fixture:Journ
  const v2=!legacy&&useV2(fixture)?<V2Guard fallback={old} onFail={onV2Fail}><StudioPlanV2 key={fixture.slug} fixture={fixture} kind={edition.art}/></V2Guard>:old;
  // The studio layout falls back to what the page renders without it, so a throw never blanks the page.
  const studio=useStudio()&&!legacy;
- const [studioFailed,setStudioFailed]=React.useState(false);
- const body=studio&&!studioFailed?<V2Guard fallback={v2} onFail={()=>setStudioFailed(true)}><React.Suspense fallback={null}><StudioScan key={fixture.slug} fixture={fixture} kind={edition.art}/></React.Suspense></V2Guard>:v2;
+ // a studio render error falls back to V2 for that scan only, never for the next slug this page shows
+ const [failedSlug,setFailedSlug]=React.useState<string|null>(null);
+ const body=studio&&failedSlug!==fixture.slug?<V2Guard key={fixture.slug} fallback={v2} onFail={()=>setFailedSlug(fixture.slug)}><React.Suspense fallback={null}><StudioScan key={fixture.slug} fixture={fixture} kind={edition.art}/></React.Suspense></V2Guard>:v2;
  return <StoryContext.Provider value={clean}>{body}</StoryContext.Provider>;
 }
 /** "{First}, {count line}" when the hero has one, else the plan title the prerender already accepts. */

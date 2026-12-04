@@ -85,7 +85,7 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
  const readOn = when(market?.readOn), y = year(market?.readOn), sources = market?.competitors.length || 0;
  const how = person?.how === 'commented' ? 'Commented on' : person?.how === 'liked' ? 'Liked' : 'Engaged with';
  return <section id="buyers" data-scan-section="buyers" className="rv-buyers">
-  <header className="rv-heading"><h2>Where your buyers are reading</h2>{people.length ? <p>We read the latest posts from {sources === 1 ? '1 account' : `${sources} accounts`} your buyers follow and checked everyone who liked or commented.{readOn ? ` Scan from ${readOn}${y ? ' ' + y : ''}.` : ''}</p> : <p>We read the people who engaged with your own recent posts.</p>}</header>
+  <header className="rv-heading"><h2>Where your buyers are reading</h2>{people.length ? <p>We read the latest posts from {sources === 1 ? '1 account' : `${sources} accounts`} in your market and checked the people who liked or commented.{readOn ? ` Scan from ${readOn}${y ? ' ' + y : ''}.` : ''}</p> : <p>We read the people who engaged with your own recent posts.</p>}</header>
   {!!people.length && market && <ol className="rv-funnel" aria-label="How we found them">
    <li><b>{market.postsRead}</b><span>posts read</span></li>
    <li><b>{market.engagersRead}</b><span>people who liked or commented</span></li>
@@ -93,7 +93,7 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
   </ol>}
   <div className={people.length && showOwn ? 'rv-panels' : 'rv-panels sx-one'}>
    {!!people.length && market && <PostMock people={people} total={people.length} posts={market.postsRead}/>}
-   {showOwn && own && <article className="rv-own"><h3>On your own posts</h3><div className="rv-stat">{ownCount}<small> of {engagers} people</small></div><p>Of the {engagers} people who engaged with your last {own.posts} posts, {ownCount === 0 ? 'none fit' : `${ownCount} fit`} the same buyers.</p>
+   {showOwn && own && <article className="rv-own"><h3>On your own posts</h3><div className="rv-stat">{ownCount}<small> of {engagers} people</small></div><p>Of the {engagers} people who engaged with {own.posts ? `your last ${own.posts} posts` : 'your recent posts'}, {ownCount === 0 ? 'none fit' : `${ownCount} fit`} the same buyers.</p>
     {engagers <= 40 && <div className="rv-dots" aria-hidden="true">{Array.from({length: engagers}, (_, i) => <i key={i} className={i < (ownCount || 0) ? 'matched' : ''}/>)}</div>}
     {person && <><div className="rv-person"><span className="rv-initials">{initials(person.name)}</span><div><SourceLink url={person.profile_url}>{person.name}</SourceLink>{person.headline && <small>{shortHead(person.headline)}</small>}</div></div><p className="rv-action">{how} your post{person.date ? ` on ${when(person.date)}` : ''}.</p></>}
    </article>}

@@ -43,7 +43,9 @@ export function StudioScan({fixture, kind}: {fixture: JourneyFixture; kind: Stor
  const raw = useStory();
  const plan = useMemo(() => {
   const name = brandName(raw.brand) || (raw.companyName || fixture.founder.company || fixture.founder.name || '').trim();
-  return name === raw.brand ? raw : {...raw, brand: name};
+  // an optional cover that is not a URL string is treated as absent, so the page draws its own cover instead
+  const coverImage = typeof raw.coverImage === 'string' && raw.coverImage ? raw.coverImage : undefined;
+  return name === raw.brand && coverImage === raw.coverImage ? raw : {...raw, brand: name, coverImage};
  }, [raw, fixture]);
  return <StoryContext.Provider value={plan}><StudioPage fixture={fixture} kind={kind}/></StoryContext.Provider>;
 }
@@ -59,7 +61,7 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
  // Motion is a client enhancement: the prerender bakes the still page and the layer starts in the browser.
  useEffect(() => {
   if (isPrerender()) return;
-  const cover = plan.coverImage || fixture.lm_cover_local, hook = (plan.plainPost || '').split('\n')[0];
+  const local = typeof fixture.lm_cover_local === 'string' ? fixture.lm_cover_local : '', cover = plan.coverImage || local, hook = (plan.plainPost || '').split('\n')[0];
   const tiles = [
    cover ? `<img src="${esc(storageImage(cover, 480))}" alt="" width="400" height="412">` : '',
    plan.slides?.[0]?.title ? `<div class="sx-tile"><b>${esc(plan.slides[0].title)}</b></div>` : '',

@@ -100,6 +100,24 @@ describe('studio scan layout', () => {
  });
 });
 
+describe('studio review round 1', () => {
+ it('an assessment never offers the skills download, even when the option also stores skills', async () => {
+  const r0 = load(rich).edition.resource;
+  const {container} = await studio(rich, {resource: {...r0, mode: 'assessment'}});
+  expect(container.textContent).not.toMatch(/\.zip|Claude skills?|starter prompts/);
+ });
+ it('a cover that is not a string falls back to the drawn cover instead of breaking the page', async () => {
+  const {container} = await studio(rich, {coverImage: 42});
+  expect(container.querySelector('.story-plan-studio')).toBeTruthy();
+ });
+ it('the feed card uses the stored headline, never an assumed title', async () => {
+  const {fixture} = load(rich);
+  const {container} = await studio(rich);
+  const head = fixture.founder.headline.split(/\s[|·•]\s/)[0].trim();
+  expect(container.textContent).toContain(head);
+ });
+});
+
 describe('studio data helpers', () => {
  it('brandName drops stored colours', () => {
   expect(brandName('Lanternfold')).toBe('Lanternfold');

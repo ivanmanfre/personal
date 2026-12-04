@@ -49,7 +49,8 @@ const paragraphs = (text: string) => text.split(/\n{2,}|\n(?=→|-\s)/).map(s =>
 
 export function FeedPost({fixture, kind, draft, inGallery = false, full = false, onOpen}: {fixture: JourneyFixture; kind: StoryKind; draft: Draft; inGallery?: boolean; full?: boolean; onOpen?: () => void}) {
  const plan = useStory(), copy = paragraphs(draft.text), avatar = fixture.founder.avatarUrl || fixture.profileAudit?.avatarUrl;
- const role = fixture.founder.company ? `Founder at ${fixture.founder.company}` : (fixture.founder.headline || '').split(/\s[|·•]\s/)[0];
+ // the founder's own headline, as LinkedIn shows it under the name; no headline gives the company alone, never an assumed title
+ const role = (fixture.founder.headline || '').split(/\s[|·•]\s/)[0].trim() || fixture.founder.company || '';
  // in the feed, "see more" opens the post full size; inside the full-size view the whole text is already open
  const more = (e: React.MouseEvent) => { if (onOpen) { e.preventDefault(); onOpen(); } };
  return <article className="bp-post" id={inGallery ? 'bp-post-' + ['carousel', 'text', 'magnet'].indexOf(draft.key) : undefined}>

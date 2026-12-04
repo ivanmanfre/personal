@@ -14,7 +14,7 @@ const Them = ({children}: {children: React.ReactNode}) => <p>{children}</p>;
 /** Warm reply: Sarah (a placeholder) commented the keyword; the messages are the scan's own drafts. */
 function Warm({fixture}: {fixture: JourneyFixture}) {
  const plan = useStory(), first = firstOf(fixture), noun = resourceNoun(plan), avatar = fixture.founder.avatarUrl || fixture.profileAudit?.avatarUrl;
- const skills = plan.resource?.options?.[0]?.skills || [], questions = plan.resource?.options?.[0]?.assessment?.questions;
+ const skills = (plan.resource?.mode === 'skills' && plan.resource.options?.[0]?.skills) || [], questions = plan.resource?.options?.[0]?.assessment?.questions;
  const file = skills.length
   ? <p className="is-mine ob-file"><span className="ob-file-icon"><Paperclip size={15}/></span><span><b>{(slugify(plan.resource.title) || 'kit') + '.zip'}</b><small>{skills.length === 1 ? 'One Claude skill' : `${skills.length} Claude skills`}</small></span></p>
   : <p className="is-mine ob-file"><span className="ob-file-icon"><ArrowUpRight size={15}/></span><span><b>{plan.resource?.title || plan.magnet}</b><small>{questions ? `${questions} questions · free` : 'Free'}</small></span></p>;

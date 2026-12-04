@@ -919,7 +919,7 @@ html.st .bp-feed.st-swipe{padding-bottom:40px!important}
 
 /* ================= pass 4: final review fixes ================= */
 /* the scan's own top bar sat under the studio nav and showed through as a second logo; keep its space, hide its ink */
-html.st .journey-topbar{visibility:hidden}
+html.st:is(.st-js,.st-rm) .journey-topbar{visibility:hidden}
 /* anchors: the page already pads for the nav, so sections don't add a second offset */
 html.st :is(.rv-chapter,.rv-buyers,#diagnosis,.go-target,.kp){scroll-margin-top:0!important}
 html.st :is(h1,h2,h3){text-wrap:balance}

@@ -8,6 +8,18 @@
 export function startStudioLayer(cfg) {
   let dead = false;
   const ac = new AbortController();
+  // Everything this layer starts is tracked here, so stop() ends all of it: window and document listeners, observers,
+  // timers and frames. The names below shadow the globals for the rest of this function.
+  const timers = new Set(), intervals = new Set(), observers = new Set();
+  const addEventListener = (type, fn, opts) => window.addEventListener(type, fn, { ...(typeof opts === 'object' ? opts : { capture: !!opts }), signal: ac.signal });
+  const docOn = (type, fn, opts) => document.addEventListener(type, fn, { ...(typeof opts === 'object' ? opts : { capture: !!opts }), signal: ac.signal });
+  const setTimeout = (fn, ms) => { const id = window.setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
+  const clearTimeout = (id) => { timers.delete(id); window.clearTimeout(id); };
+  const setInterval = (fn, ms) => { const id = window.setInterval(() => { if (!dead) fn(); }, ms); intervals.add(id); return id; };
+  const clearInterval = (id) => { intervals.delete(id); window.clearInterval(id); };
+  const requestAnimationFrame = (fn) => window.requestAnimationFrame((t) => { if (!dead) fn(t); });
+  const IntersectionObserver = class extends window.IntersectionObserver { constructor(cb, o) { super((...a) => { if (!dead) cb(...a); }, o); observers.add(this); } };
+  const ResizeObserver = class extends window.ResizeObserver { constructor(cb) { super((...a) => { if (!dead) cb(...a); }); observers.add(this); } };
   const added = [];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -233,7 +245,7 @@ export function startStudioLayer(cfg) {
       scrollTo({ top: railTop(i), behavior: 'auto' });
     }));
     // links to a post (#bp-post-N) go to that card's spot on the rail
-    document.addEventListener('click', (e) => {
+    docOn('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href^="#bp-post-"]'); if (!a || mode !== 'pin' || !spacer) return;
       const i = items.findIndex((it) => it.querySelector(a.getAttribute('href')) || it.id === a.getAttribute('href').slice(1)); if (i < 0) return;
       e.preventDefault(); history.replaceState(null, '', a.getAttribute('href'));
@@ -468,6 +480,8 @@ export function startStudioLayer(cfg) {
   requestAnimationFrame(function ready() { if (dead) return; if ($('.sp-close h2')) init(); else requestAnimationFrame(ready); });
   return function stop() {
     dead = true; ac.abort();
+    timers.forEach((id) => window.clearTimeout(id)); intervals.forEach((id) => window.clearInterval(id)); observers.forEach((o) => o.disconnect());
+    timers.clear(); intervals.clear(); observers.clear();
     document.querySelectorAll('.st-room, .st-grain, #stNav, #st-thread, .st-cut, .st-scene, .st-scene-copy').forEach((n) => n.remove());
     html.classList.remove('st-js', 'st-rm');
   };
