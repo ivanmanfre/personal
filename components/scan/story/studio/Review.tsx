@@ -85,7 +85,7 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
  const readOn = when(market?.readOn), y = year(market?.readOn), sources = market?.competitors.length || 0;
  const how = person?.how === 'commented' ? 'Commented on' : person?.how === 'liked' ? 'Liked' : 'Engaged with';
  return <section id="buyers" data-scan-section="buyers" className="rv-buyers">
-  <header className="rv-heading"><h2>Where your buyers are reading</h2>{people.length ? <p>We read the latest posts from {sources === 1 ? '1 account' : `${sources} accounts`} in your market and checked the people who liked or commented.{readOn ? ` Scan from ${readOn}${y ? ' ' + y : ''}.` : ''}</p> : <p>We read the people who engaged with your own recent posts.</p>}</header>
+  <header className="rv-heading"><h2>Where your buyers are reading</h2>{people.length ? <p>We read the latest posts from {sources === 1 ? '1 account' : sources ? `${sources} accounts` : 'accounts'} in your market and checked the people who liked or commented.{readOn ? ` Scan from ${readOn}${y ? ' ' + y : ''}.` : ''}</p> : <p>We read the people who engaged with your own recent posts.</p>}</header>
   {!!people.length && market && <ol className="rv-funnel" aria-label="How we found them">
    <li><b>{market.postsRead}</b><span>posts read</span></li>
    <li><b>{market.engagersRead}</b><span>people who liked or commented</span></li>

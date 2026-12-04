@@ -19,7 +19,7 @@ const skillNote = (when: string) => { const s = firstSentence(when.replace(/^use
 export function LeadMagnet({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {
  const plan = useStory(), r = plan.resource, opt = r?.options?.[0], noun = resourceNoun(plan), company = companyOf(plan, fixture) || 'you', first = firstOf(fixture);
  // the resource mode decides what the reader gets: only a skills kit downloads skills
- const skills = (r?.mode === 'skills' ? opt?.skills || [] : []) as Skill[], categories = opt?.assessment?.categories || [], questions = opt?.assessment?.questions;
+ const skills = (r?.mode === 'skills' ? opt?.skills || [] : []) as Skill[], assess = r?.mode === 'assessment' ? opt?.assessment : undefined, categories = assess?.categories || [], questions = assess?.questions;
  const address = resourceAddress(plan, fixture), preview = useRef<HTMLDetailsElement>(null);
  const opening = firstSentence(plan.rationale?.conversations || '');
  const benefits = [

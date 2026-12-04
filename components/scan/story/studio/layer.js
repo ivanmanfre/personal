@@ -19,6 +19,10 @@ export function startStudioLayer(cfg) {
   const clearInterval = (id) => { intervals.delete(id); window.clearInterval(id); };
   const requestAnimationFrame = (fn) => window.requestAnimationFrame((t) => { if (!dead) fn(t); });
   const IntersectionObserver = class extends window.IntersectionObserver { constructor(cb, o) { super((...a) => { if (!dead) cb(...a); }, o); observers.add(this); } };
+  const fontsReady = (fn) => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (!dead) fn(); });
+  const scenes = new Set(), anims = new Set();
+  // every Web Animation the layer starts, so stop() can cancel the ones still running
+  const anim = (node, kf, o) => { const a = node.animate(kf, o); anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a; };
   const ResizeObserver = class extends window.ResizeObserver { constructor(cb) { super((...a) => { if (!dead) cb(...a); }); observers.add(this); } };
   const added = [];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -299,7 +303,7 @@ export function startStudioLayer(cfg) {
         p.parentElement.style.setProperty('--st-copyw', mobile() ? 'none' : clamp(left - 40, 380, 600) + 'px');
       }
     };
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(place); addEventListener('resize', place); setTimeout(place, 900);
+    fontsReady(place); addEventListener('resize', place); setTimeout(place, 900);
   }
 
   /* ---------- the red thread ----------
@@ -311,7 +315,7 @@ export function startStudioLayer(cfg) {
     document.body.insertAdjacentHTML('afterbegin', '<svg id="st-thread" aria-hidden="true"><defs><radialGradient id="st-hg"><stop offset="0" stop-color="#F06A45" stop-opacity=".55"/><stop offset="1" stop-color="#F06A45" stop-opacity="0"/></radialGradient></defs><path class="glow" id="st-tg"/><path id="st-tl"/><g id="st-th"><circle r="16" fill="url(#st-hg)"/><circle r="4.5" fill="#F06A45"/></g></svg>');
     svg = $('#st-thread'); tl = $('#st-tl'); tg = $('#st-tg'); th = $('#st-th');
     let rz; const rebuild = () => { clearTimeout(rz); rz = setTimeout(buildThread, 150); };
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(buildThread); addEventListener('load', buildThread); addEventListener('resize', rebuild);
+    fontsReady(buildThread); addEventListener('load', buildThread); addEventListener('resize', rebuild);
     new ResizeObserver(rebuild).observe($('#root'));
   }
   function buildThread() {
@@ -392,7 +396,7 @@ export function startStudioLayer(cfg) {
     });
   }
   function A(el, kf, o = {}) {
-    const a = el.animate(kf, Object.assign({ fill: 'forwards', easing: EXPO }, o, { duration: RM ? 1 : (o.duration || 400) / SP, delay: RM ? 0 : (o.delay || 0) / SP }));
+    const a = anim(el, kf, Object.assign({ fill: 'forwards', easing: EXPO }, o, { duration: RM ? 1 : (o.duration || 400) / SP, delay: RM ? 0 : (o.delay || 0) / SP }));
     const st = el.closest('.az-stage'); if (st && st._hidden) a.pause();
     return a.finished.then(() => {}, () => new Promise(() => {}));
   }
@@ -401,13 +405,13 @@ export function startStudioLayer(cfg) {
   const T = (x, y, s) => `translate(${x}px,${y}px) ${s}`;
   function show(el, from, d = 600, o = {}) { const b = el._x !== undefined ? T(el._x, el._y, el._s) : ''; return A(el, [{ opacity: 0, transform: (b + ' ' + from).trim() }, { opacity: 1, transform: b || 'none' }], Object.assign({ duration: d, easing: BACK }, o)); }
   function rel(st, el) { const R = st.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - R.left + r.width / 2, y: r.top - R.top + r.height / 2, l: r.left - R.left, t: r.top - R.top, w: r.width, h: r.height }; }
-  function put(el, x, y, suf = 'translate(-50%,-50%)') { el._x = x; el._y = y; el._s = suf; const t = T(x, y, suf); el.style.transform = t; el.animate([{ transform: t }, { transform: t }], { duration: 0, fill: 'forwards' }); }
+  function put(el, x, y, suf = 'translate(-50%,-50%)') { el._x = x; el._y = y; el._s = suf; const t = T(x, y, suf); el.style.transform = t; anim(el, [{ transform: t }, { transform: t }], { duration: 0, fill: 'forwards' }); }
   function move(el, x, y, d, ease = WALK, suf) { suf = suf || el._s || 'translate(-50%,-50%)'; const f = T(el._x, el._y, suf), t = T(x, y, suf); el._x = x; el._y = y; el._s = suf; return A(el, [{ transform: f }, { transform: t }], { duration: d, easing: ease }); }
   async function walk(el, x, y, speed = .32) { const d = Math.max(250, Math.hypot(x - el._x, y - el._y) / speed); el.classList.add('az-walk'); await move(el, x, y, d, 'cubic-bezier(.3,0,.7,1)'); el.classList.remove('az-walk'); }
   function clearAnims(st) { st.getAnimations({ subtree: true }).forEach((a) => { if (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) return; if (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) return; a.cancel(); }); }
   function cap(st, t) {
     const c = $('.az-cap', st); if (c.textContent === t) return; if (RM) { c.textContent = t; return; }
-    c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4px)' }], { duration: 160, fill: 'forwards' }).finished.then(() => { c.textContent = t; c.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EXPO, fill: 'forwards' }); }).catch(() => {});
+    anim(c, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4px)' }], { duration: 160, fill: 'forwards' }).finished.then(() => { if (dead || !c.isConnected) return; c.textContent = t; anim(c, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EXPO, fill: 'forwards' }); }).catch(() => {});
   }
   function el(cls, parent, h = '') { const e = document.createElement('div'); e.className = cls; if (h) e.innerHTML = h; if (parent) parent.appendChild(e); return e; }
   const PERSON = `<svg viewBox="0 0 40 100" aria-hidden="true"><ellipse class="sh" cx="20" cy="97" rx="15" ry="3"/>
@@ -465,7 +469,7 @@ export function startStudioLayer(cfg) {
       fade(dm, 0, 300); await wait(200, tok); show(rp, 'translateY(-14px) scale(.94)', 600); cap(st, 'And Sam replies.');
     };
 
-    let tok = { dead: true }, started = false, lastW = 0; st._hidden = false;
+    let tok = { dead: true }, started = false, lastW = 0; st._hidden = false; scenes.add({ end: () => { tok.dead = true; st.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } });
     const start = () => { tok.dead = true; tok = { dead: false, st }; started = true; lastW = st.clientWidth; clearAnims(st); $('.az-cap', st).textContent = ''; run(st, tok).catch((e) => { if (e !== 'stop') console.error(e); }); };
     if (RM) { st.classList.add('az-on'); requestAnimationFrame(start); }
     else new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { o.disconnect(); st.classList.add('az-on'); start(); } }), { threshold: .15 }).observe(st);
@@ -482,6 +486,8 @@ export function startStudioLayer(cfg) {
     dead = true; ac.abort();
     timers.forEach((id) => window.clearTimeout(id)); intervals.forEach((id) => window.clearInterval(id)); observers.forEach((o) => o.disconnect());
     timers.clear(); intervals.clear(); observers.clear();
+    scenes.forEach((sc) => sc.end()); scenes.clear();
+    anims.forEach((a) => { try { a.cancel(); } catch (_) {} }); anims.clear();
     document.querySelectorAll('.st-room, .st-grain, #stNav, #st-thread, .st-cut, .st-scene, .st-scene-copy').forEach((n) => n.remove());
     html.classList.remove('st-js', 'st-rm');
   };
