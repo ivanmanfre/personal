@@ -23,30 +23,31 @@ export function Target({fixture, buyers = true}: {fixture: JourneyFixture; buyer
  const buyer = plan.buyerRole?.trim() || fixture.buyer.role;
  const market = fixture.outsideBuyers;
  const seen = new Set<string>();
- const people = (market?.uniquePeople?.length ? market.uniquePeople : market?.people || []).filter(p => p.name && !seen.has(p.name) && seen.add(p.name));
+ const id = (p: {profileUrl?: string; name: string; headline?: string; company?: string}) => p.profileUrl || `${p.name}|${p.headline || p.company || ''}`;
+ const people = (market?.uniquePeople?.length ? market.uniquePeople : market?.people || []).filter(p => p.name && !seen.has(id(p)) && seen.add(id(p)));
  const rows: Row[] = people.length
-  ? people.slice(0, 5).map(p => ({key: p.profileUrl || p.name, name: p.name, sub: shortHead(p.headline || p.company || ''), why: whyFit(p.reason), source: `${p.engaged === 'commented' ? 'Commented on' : 'Liked'} a ${publication(p.competitor)} post${when(p.commentedAt || p.postedAt) ? ' · ' + when(p.commentedAt || p.postedAt) : ''}`}))
-  : segments.map(s => ({key: s.label, name: s.label.trim(), sub: '', why: (s.note || '').trim(), source: ''}));
+  ? people.slice(0, 5).map((p, i) => ({key: `${i}:${id(p)}`, name: p.name, sub: shortHead(p.headline || p.company || ''), why: whyFit(p.reason), source: `${p.engaged === 'commented' ? 'Commented on' : 'Liked'} a ${publication(p.competitor)} post${when(p.commentedAt || p.postedAt) ? ' · ' + when(p.commentedAt || p.postedAt) : ''}`}))
+  : segments.map((s, i) => ({key: `${i}:${s.label}`, name: s.label.trim(), sub: '', why: (s.note || '').trim(), source: ''}));
  const [out, setOut] = useState<Set<string>>(() => new Set());
  const flip = (k: string) => setOut(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
- const total = people.length || rows.length, kept = total - out.size;
+ const total = rows.length, kept = total - out.size;
  return <section id="target" data-scan-section="target" className="go-target sl">
   <header><small className="rv-eyebrow">Who we’d target</small><h2>Who makes the shortlist?</h2><p>Your ICP (ideal client profile). You review the shortlist before outreach begins.</p></header>
   <div className="sl-grid">
    <aside className="sl-icp">
     <small>Your ICP</small>
     <h3>{buyer}</h3>
-    {!!segments.length && <ul className="sl-chips" aria-label="Segments">{segments.map(s => <li key={s.label}>{s.label.trim()}</li>)}</ul>}
+    {!!segments.length && <ul className="sl-chips" aria-label="Segments">{segments.map((s, i) => <li key={`${i}:${s.label}`}>{s.label.trim()}</li>)}</ul>}
     {plan.coldTrigger?.trim() && <div className="sl-signal"><small>The signal we watch for</small><p>{plan.coldTrigger.trim()}</p></div>}
    </aside>
    {!!rows.length && <div className="sl-list" data-mockup="shortlist">
-    <div className="sl-bar"><b>Shortlist</b><span>{people.length ? `${kept} of ${total} people kept` : total === 1 ? (kept ? '1 buyer group' : 'Left out') : `${kept} of ${total} buyer groups kept`}</span></div>
+    <div className="sl-bar"><b>Shortlist preview</b><span>{people.length ? `${kept} of ${total} kept` : total === 1 ? (kept ? '1 buyer group' : 'Left out') : `${kept} of ${total} buyer groups kept`}</span></div>
     <ol>{rows.map((r, i) => { const off = out.has(r.key); return <li key={r.key} className={off ? 'is-out' : undefined} style={{'--i': i} as React.CSSProperties}>
      <span className="sl-av" aria-hidden="true">{initials(r.name)}</span>
      <div className="sl-who"><b>{r.name}</b>{r.sub && <small>{r.sub}</small>}{r.why && <p>{r.why}</p>}{r.source && <em>{r.source}</em>}</div>
      <button type="button" className="sl-keep" aria-pressed={!off} onClick={() => flip(r.key)} aria-label={`${off ? 'Keep' : 'Leave out'} ${r.name}`}>{off ? 'Left out' : 'Keep'}</button>
     </li>; })}</ol>
-    <footer>{people.length > rows.length ? `+ ${people.length - rows.length} more found. ` : ''}You confirm which buyers fit and who to leave out.</footer>
+    <footer>{people.length > rows.length ? `+ ${people.length - rows.length} more found. ` : ''}You confirm which buyers fit and who to leave out. Choices on this preview reset on reload.</footer>
    </div>}
   </div>
   {buyers && <a href="#buyers">See where we found them ↓</a>}
