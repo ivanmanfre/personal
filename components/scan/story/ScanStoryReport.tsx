@@ -3,7 +3,7 @@ import {useMetadata} from '../../../hooks/useMetadata';
 import {useGoogleFonts} from '../../../hooks/useGoogleFonts';
 import {StudioPlan} from './StudioPlan';
 import {StudioPlanV2} from './StudioPlanV2';
-import {hasScanV2} from '../../../scripts/scan-hero-switch.mjs';
+import {hasScanV2, scanStudioOn} from '../../../scripts/scan-hero-switch.mjs';
 import {bookUrl, countLine} from './v2/hero';
 import {PLAN_TITLE} from './v2/copy';
 import {PartnerView} from './v2/PartnerView';
@@ -19,6 +19,10 @@ import './scan-studio.css';
  *  (that one gets the plainest first screen). No hero at all, or the switch off, renders today's plan. The adapter sets
  *  `hero` or `heroRejected` exactly when the stored hero is present, so this is the prerender's predicate (hasScanV2). */
 export const useV2=(fixture:JourneyFixture)=>hasScanV2(import.meta.env.VITE_SCAN_HERO,fixture.hero??fixture.heroRejected);
+/** The studio layout when VITE_SCAN_STUDIO is exactly '1', for every scan with a valid edition (it needs no hero).
+ *  Loaded on demand, so its styles and motion never ship to a page that does not render it. */
+export const useStudio=()=>scanStudioOn(import.meta.env.VITE_SCAN_STUDIO);
+const StudioScan=React.lazy(()=>import('./studio/StudioScan'));
 /** Any throw inside the new layout renders today's layout instead, so a malformed scan can never blank the page. */
 export class V2Guard extends React.Component<{fallback:React.ReactNode;onFail?:()=>void;children:React.ReactNode},{failed:boolean}>{
  state={failed:false};
@@ -29,7 +33,12 @@ export class V2Guard extends React.Component<{fallback:React.ReactNode;onFail?:(
 export function StoryBody({fixture,edition,legacy=false,onV2Fail}:{fixture:JourneyFixture;edition:StoryEdition;legacy?:boolean;onV2Fail?:()=>void}){
  const clean=React.useMemo(()=>fillEdition(edition),[edition]);
  const old=<StudioPlan key={fixture.slug} fixture={fixture} kind={edition.art}/>;
- const body=!legacy&&useV2(fixture)?<V2Guard fallback={old} onFail={onV2Fail}><StudioPlanV2 key={fixture.slug} fixture={fixture} kind={edition.art}/></V2Guard>:old;
+ const v2=!legacy&&useV2(fixture)?<V2Guard fallback={old} onFail={onV2Fail}><StudioPlanV2 key={fixture.slug} fixture={fixture} kind={edition.art}/></V2Guard>:old;
+ // The studio layout falls back to what the page renders without it, so a throw never blanks the page.
+ const studio=useStudio()&&!legacy;
+ // a studio render error falls back to V2 for that scan only, never for the next slug this page shows
+ const [failedSlug,setFailedSlug]=React.useState<string|null>(null);
+ const body=studio&&failedSlug!==fixture.slug?<V2Guard key={fixture.slug} fallback={v2} onFail={()=>setFailedSlug(fixture.slug)}><React.Suspense fallback={null}><StudioScan key={fixture.slug} fixture={fixture} kind={edition.art}/></React.Suspense></V2Guard>:v2;
  return <StoryContext.Provider value={clean}>{body}</StoryContext.Provider>;
 }
 /** "{First}, {count line}" when the hero has one, else the plan title the prerender already accepts. */
@@ -73,6 +82,6 @@ export default function ScanStoryReport({fixture,edition,review=false,view='main
  return <main className="scan-journey scan-studio" id="top">
   {!team&&<a href="#content" className="journey-skip">Skip to your samples</a>}
   <div className="journey-topbar"><a href="#top" className="journey-wordmark" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a>{v2?<a className="studio-topbar-cta" href={bookUrl(fixture.slug,team?'team-header':'header')} target="_blank" rel="noreferrer" data-scan-click={team?'book-team-header':'book-header'}>Book a call</a>:<a className="studio-topbar-cta" href="https://calendly.com/im-ivanmanfredi/30min">Book a call</a>}</div>
-  {team?<V2Guard fallback={<StoryBody fixture={fixture} edition={edition} legacy/>} onFail={fail}><PartnerView fixture={fixture}/></V2Guard>:<StoryBody fixture={fixture} edition={edition} legacy={!v2} onV2Fail={fail}/>}
+  {team?<V2Guard fallback={<StoryBody fixture={fixture} edition={edition} legacy/>} onFail={fail}><PartnerView fixture={fixture}/></V2Guard>:<StoryBody fixture={fixture} edition={edition} legacy={v2Failed} onV2Fail={fail}/>}
  </main>;
 }
