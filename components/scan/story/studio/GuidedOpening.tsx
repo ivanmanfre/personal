@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import type {JourneyFixture} from '../../../dev/scan-walkthrough/journey/model';
 import {useStory} from '../context';
+import {uniqueByProfile} from '../profileLink';
 import {initials, publication, shortHead, when} from './data';
 
 export function GuidedOpening({children}: {children: React.ReactNode}) {
@@ -22,11 +23,9 @@ export function Target({fixture, buyers = true}: {fixture: JourneyFixture; buyer
  const segments = (plan.segments || []).filter(s => s.label?.trim()).slice(0, 3);
  const buyer = plan.buyerRole?.trim() || fixture.buyer.role;
  const market = fixture.outsideBuyers;
- const seen = new Set<string>();
- const id = (p: {profileUrl?: string; name: string; headline?: string; company?: string}) => p.profileUrl || `${p.name}|${p.headline || p.company || ''}`;
- const people = (market?.uniquePeople?.length ? market.uniquePeople : market?.people || []).filter(p => p.name && !seen.has(id(p)) && seen.add(id(p)));
+ const people = uniqueByProfile((market?.uniquePeople?.length ? market.uniquePeople : market?.people || []).filter(p => p.name), p => p.profileUrl);
  const rows: Row[] = people.length
-  ? people.slice(0, 5).map((p, i) => ({key: `${i}:${id(p)}`, name: p.name, sub: shortHead(p.headline || p.company || ''), why: whyFit(p.reason), source: `${p.engaged === 'commented' ? 'Commented on' : 'Liked'} a ${publication(p.competitor)} post${when(p.commentedAt || p.postedAt) ? ' · ' + when(p.commentedAt || p.postedAt) : ''}`}))
+  ? people.slice(0, 5).map((p, i) => ({key: `${i}:${p.profileUrl || p.name}`, name: p.name, sub: shortHead(p.headline || p.company || ''), why: whyFit(p.reason), source: `${p.engaged === 'commented' ? 'Commented on' : 'Liked'} a ${publication(p.competitor)} post${when(p.commentedAt || p.postedAt) ? ' · ' + when(p.commentedAt || p.postedAt) : ''}`}))
   : segments.map((s, i) => ({key: `${i}:${s.label}`, name: s.label.trim(), sub: '', why: (s.note || '').trim(), source: ''}));
  const [out, setOut] = useState<Set<string>>(() => new Set());
  const flip = (k: string) => setOut(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
