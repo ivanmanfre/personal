@@ -22,7 +22,8 @@ export function startStudioLayer(cfg) {
   const fontsReady = (fn) => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (!dead) fn(); });
   const scenes = new Set(), anims = new Set();
   // every Web Animation the layer starts, so stop() can cancel the ones still running
-  const anim = (node, kf, o) => { const a = node.animate(kf, o); anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a; };
+  // after stop() nothing new may run: a scene step resuming from an await gets an already cancelled animation
+  const anim = (node, kf, o) => { const a = node.animate(kf, o); if (dead) { a.cancel(); return a; } anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a; };
   const ResizeObserver = class extends window.ResizeObserver { constructor(cb) { super((...a) => { if (!dead) cb(...a); }); observers.add(this); } };
   const added = [];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
