@@ -35,7 +35,7 @@ export function Hero({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}
   <div className="rv-intro"><div className="rv-hero-copy"><div className="rv-byline">{avatar && <img src={avatar} alt=""/>}<span>Prepared for {fixture.founder.name}{company ? ` · ${company}` : ''}</span></div>
    <h1>Make LinkedIn<br/>your <span className="swipe">revenue line.</span></h1>
    <p>We write and publish your LinkedIn posts, send the {noun} to buyers who ask for it, and follow up until they book a call{company ? ` with ${company}` : ' with you'}.</p>
-   <a className="studio-primary" href="#diagnosis">See the plan <ArrowDown size={16}/></a></div>
+   <a className="studio-primary" href="#content">See the plan <ArrowDown size={16}/></a></div>
    <div className="rv-editions bp-section" aria-label={`${company || 'Your'} sample covers`}>
     <svg className="rv-ribbon" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-18 368 C86 367 78 280 166 281 S434 451 510 316 S550 133 624 121"/></svg>
     <a className="rv-edition rv-edition-kit" href="#resource" aria-label={`Open the ${noun}`}><LmCover fixture={fixture} kind={kind}/></a>
@@ -99,8 +99,37 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
    </article>}
   </div>
   {!!people.length && <details className="rv-all"><summary>See all {people.length} people and the posts they engaged with</summary><ul id="buyer-list" style={{scrollMarginTop: 90}}>{people.map(p => <li key={(p.profileUrl || p.name) + p.postUrl}><SourceLink url={p.profileUrl}>{p.name}</SourceLink><small>{p.company}</small><SourceLink url={p.postUrl}>{p.engaged === 'liked' ? 'Liked' : 'Commented on'} a {publication(p.competitor)} post</SourceLink></li>)}</ul></details>}
-  {target && <article className="rv-note"><div className="rv-trigger"><small>{target.person.engaged === 'commented' ? 'Public comment' : 'Public like'}{when(target.person.commentedAt || target.person.postedAt) ? ` · ${when(target.person.commentedAt || target.person.postedAt)}` : ''}</small><h3>A first message to {target.person.name.split(' ')[0]}</h3><p>{target.person.name}{target.person.headline ? `, ${shortHead(target.person.headline)}` : ''}, {target.person.engaged === 'commented' ? 'commented on' : 'liked'} a post by {publication(target.person.competitor)}.</p><SourceLink url={target.person.postUrl}>See the post</SourceLink></div>
-   <div className="rv-message"><small>Draft · {first} to {target.person.name.split(' ')[0]}</small>{target.note.split(/\n+/).map((t, i) => <p key={i}>{t}</p>)}</div></article>}
+  {target && <FirstMessage fixture={fixture} person={target.person} note={target.note}/>}
   {!!people.length && <a className="rv-book" href={bookUrl(fixture.slug, 'buyers')} target="_blank" rel="noreferrer" data-scan-click="book-buyers">Talk through {people.length === 1 ? 'this buyer' : `these ${people.length} buyers`} with Ivan <ArrowUpRight size={15}/></a>}
  </section>;
 }
+
+/** The first message to one real person from the read: the public post and their comment on the left, the drafted
+ *  LinkedIn message on the right, as it would sit in the founder's inbox before it is sent. */
+function FirstMessage({fixture, person, note}: {fixture: JourneyFixture; person: Person; note: string}) {
+ const to = person.name.split(' ')[0], author = publication(person.competitor), date = when(person.commentedAt || person.postedAt);
+ const avatar = fixture.founder.avatarUrl || fixture.profileAudit?.avatarUrl, head = person.headline ? shortHead(person.headline) : person.company;
+ const lines = note.split(/\n+/).map(t => t.trim()).filter(Boolean);
+ return <article className="rv-note fm" aria-label={`A first message to ${to}`}>
+  <div className="fm-context">
+   <small className="fm-kicker">{person.engaged === 'commented' ? 'Public comment' : 'Public like'}{date ? ` · ${date}` : ''}</small>
+   <h3>A first message to {to}</h3>
+   <div className="fm-post" data-mockup="linkedin">
+    <header><span className="rv-li-logo">{author[0]}</span><div><b>{author}</b><small>Post{person.postedAt ? ` · ${when(person.postedAt)}` : ''}</small></div></header>
+    {person.postExcerpt && <p>{person.postExcerpt}</p>}
+    <div className="fm-engaged"><span className="sl-av" aria-hidden="true">{initials(person.name)}</span><div><b>{person.name}</b>{head && <small>{head}</small>}</div><em>{person.engaged === 'commented' ? 'Commented' : 'Liked'}</em></div>
+   </div>
+   <SourceLink url={person.postUrl}>See the post</SourceLink>
+  </div>
+  <div className="fm-dm sp-dm" data-mockup="linkedin">
+   <header className="fm-dm-head"><span className="sl-av" aria-hidden="true">{initials(person.name)}</span><div><b>{person.name}</b>{head && <small>{head}</small>}</div><span className="ob-in" aria-hidden="true">in</span></header>
+   <div className="fm-thread">
+    <div className="fm-day">Draft · not sent yet</div>
+    <div className="fm-from">{avatar ? <img src={avatar} alt=""/> : <span className="sl-av" aria-hidden="true">{initials(fixture.founder.name)}</span>}<b>{fixture.founder.name}</b></div>
+    {lines.map((t, i) => <p key={i}>{t}</p>)}
+   </div>
+   <div className="fm-compose" aria-hidden="true"><span>Write a message…</span><i>Send</i></div>
+  </div>
+ </article>;
+}
+

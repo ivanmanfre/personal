@@ -1,26 +1,54 @@
-import React from 'react';
+import React, {useState} from 'react';
 import type {JourneyFixture} from '../../../dev/scan-walkthrough/journey/model';
 import {useStory} from '../context';
+import {initials, publication, shortHead, when} from './data';
 
 export function GuidedOpening({children}: {children: React.ReactNode}) {
  // The page-wide red thread and the sticky nav live in layer.ts, outside React.
  return <div className="go-opening">{children}</div>;
 }
 
-/** Who makes the shortlist: the buyer, the segments and the signal from the scan, then what the client confirms. */
+type Row = {key: string; name: string; sub: string; why: string; source: string};
+/** "You sell to B2B firms, and this is the founder of a firm serving law firms." reads as "Founder of a firm serving law firms." */
+const whyFit = (reason: string) => {
+ const t = (reason || '').replace(/^you sell to [^.]*?,\s*and (this|they|he|she) (is|are)\s+(an?|the)?\s*/i, '').trim();
+ return t ? t[0].toUpperCase() + t.slice(1) : '';
+};
+
+/** Who makes the shortlist: the ICP from the scan on one card, and the shortlist itself as the client reviews it,
+ *  filled with the real people the market read found (else the scan's own segments), each one kept or left out. */
 export function Target({fixture, buyers = true}: {fixture: JourneyFixture; buyers?: boolean}) {
  const plan = useStory();
- const segments = (plan.segments || []).map(s => s.label?.trim()).filter(Boolean).slice(0, 3);
+ const segments = (plan.segments || []).filter(s => s.label?.trim()).slice(0, 3);
  const buyer = plan.buyerRole?.trim() || fixture.buyer.role;
- const rows = ([
-  ['Buyer', buyer],
-  ['Segments', segments.join(' · ')],
-  ['Project signal', plan.coldTrigger?.trim()],
-  ['You confirm', 'Which buyers fit and who to leave out'],
- ] as [string, string | undefined][]).filter((r): r is [string, string] => !!r[1]);
- return <section id="target" data-scan-section="target" className="go-target">
+ const market = fixture.outsideBuyers;
+ const seen = new Set<string>();
+ const people = (market?.uniquePeople?.length ? market.uniquePeople : market?.people || []).filter(p => p.name && !seen.has(p.name) && seen.add(p.name));
+ const rows: Row[] = people.length
+  ? people.slice(0, 5).map(p => ({key: p.profileUrl || p.name, name: p.name, sub: shortHead(p.headline || p.company || ''), why: whyFit(p.reason), source: `${p.engaged === 'commented' ? 'Commented on' : 'Liked'} a ${publication(p.competitor)} post${when(p.commentedAt || p.postedAt) ? ' · ' + when(p.commentedAt || p.postedAt) : ''}`}))
+  : segments.map(s => ({key: s.label, name: s.label.trim(), sub: '', why: (s.note || '').trim(), source: ''}));
+ const [out, setOut] = useState<Set<string>>(() => new Set());
+ const flip = (k: string) => setOut(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+ const total = people.length || rows.length, kept = total - out.size;
+ return <section id="target" data-scan-section="target" className="go-target sl">
   <header><small className="rv-eyebrow">Who we’d target</small><h2>Who makes the shortlist?</h2><p>Your ICP (ideal client profile). You review the shortlist before outreach begins.</p></header>
-  <dl>{rows.map(([label, value]) => <div key={label} className={value.length > 70 ? 'sx-long' : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-  {buyers && <a href="#buyers">See where we found potential buyers ↓</a>}
+  <div className="sl-grid">
+   <aside className="sl-icp">
+    <small>Your ICP</small>
+    <h3>{buyer}</h3>
+    {!!segments.length && <ul className="sl-chips" aria-label="Segments">{segments.map(s => <li key={s.label}>{s.label.trim()}</li>)}</ul>}
+    {plan.coldTrigger?.trim() && <div className="sl-signal"><small>The signal we watch for</small><p>{plan.coldTrigger.trim()}</p></div>}
+   </aside>
+   {!!rows.length && <div className="sl-list" data-mockup="shortlist">
+    <div className="sl-bar"><b>Shortlist</b><span>{people.length ? `${kept} of ${total} people kept` : total === 1 ? (kept ? '1 buyer group' : 'Left out') : `${kept} of ${total} buyer groups kept`}</span></div>
+    <ol>{rows.map((r, i) => { const off = out.has(r.key); return <li key={r.key} className={off ? 'is-out' : undefined} style={{'--i': i} as React.CSSProperties}>
+     <span className="sl-av" aria-hidden="true">{initials(r.name)}</span>
+     <div className="sl-who"><b>{r.name}</b>{r.sub && <small>{r.sub}</small>}{r.why && <p>{r.why}</p>}{r.source && <em>{r.source}</em>}</div>
+     <button type="button" className="sl-keep" aria-pressed={!off} onClick={() => flip(r.key)} aria-label={`${off ? 'Keep' : 'Leave out'} ${r.name}`}>{off ? 'Left out' : 'Keep'}</button>
+    </li>; })}</ol>
+    <footer>{people.length > rows.length ? `+ ${people.length - rows.length} more found. ` : ''}You confirm which buyers fit and who to leave out.</footer>
+   </div>}
+  </div>
+  {buyers && <a href="#buyers">See where we found them ↓</a>}
  </section>;
 }

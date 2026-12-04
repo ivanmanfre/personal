@@ -56,9 +56,9 @@ function Signal() {
  </div>;
 }
 
-export function Outreach({fixture, newsletter}: {fixture: JourneyFixture; newsletter: React.ReactNode}) {
+/** Warm reply and signal-based outreach. The newsletter has its own chapter further down the page. */
+export function Outreach({fixture}: {fixture: JourneyFixture}) {
  return <div className="ob">
   <div className="ob-grid"><Warm fixture={fixture}/><Signal/></div>
-  <div className="ob-col ob-news"><h3 className="ob-title"><span>03</span>Newsletter</h3>{newsletter}</div>
  </div>;
 }
