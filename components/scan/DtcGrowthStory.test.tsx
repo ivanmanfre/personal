@@ -19,6 +19,12 @@ const story = () => structuredClone({ status: 'present', tests, journeys: [{ ad_
 const page = (data: any) => <DtcInsightStory companyName="Tvati" domain="tvati.com" data={data} ads={{}} bookingUrl="https://example.com/meeting" logo="https://example.com/logo.png" />;
 
 describe('per-finding evidence images', () => {
+  it('does not add a second period when the brand name already ends in one', () => {
+    const named = (n: string) => renderToStaticMarkup(<DtcInsightStory companyName={n} domain="tvati.com" data={story()} ads={{}} bookingUrl="https://example.com/meeting" logo="https://example.com/logo.png" />);
+    expect(named('twice.')).toContain('first paid test for twice.</p>');
+    expect(named('twice.')).not.toContain('twice..');
+    expect(named('Tvati')).toContain('first paid test for Tvati.</p>');
+  });
   it('introduces the brand and honest finding count, keeping tactical titles in the findings', () => {
     const container = document.createElement('div');
     container.innerHTML = renderToStaticMarkup(page(story()));
