@@ -80,7 +80,6 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
    sceneLabel: esc(`A shop front labelled ${company || fixture.founder.name}. A buyer gets ${first}’s message, walks to the window, finds nothing for them and leaves. The window then fills with ${first}’s posts and ${noun}. The next buyer stops, reads, walks in and replies.`),
    dm: (n: string) => esc(`Hey ${n}, I put together a free ${noun} for teams like yours. Want a copy?`),
    reply: esc('Yes please, send it over.'),
-   cut: asset('/scan-studio/cut-ivan.webp'),
    tiles: tiles.slice(0, 3),
   });
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +105,7 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
   <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults niche/></div>
   <OfferBlock slug={fixture.slug} shape={shape} studio/>
   <section className="sp-close" data-scan-section="close">
-   <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
+   {/* Ivan 12-07: no photos on the report; the team lives on the landing About block (competitors keep people off the offer page). */}
    <div><h2>{CLOSE.title}</h2><p>{closeBody}</p>
     <a className="studio-primary sp-close-cta" href={bookUrl(fixture.slug, 'close')} target="_blank" rel="noreferrer" data-scan-click="book-close">{CLOSE.cta} <ArrowUpRight size={18} aria-hidden="true"/></a>
    </div>
