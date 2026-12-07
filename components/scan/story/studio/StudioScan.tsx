@@ -107,7 +107,7 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
   <OfferBlock slug={fixture.slug} shape={shape} studio/>
   <section className="sp-close" data-scan-section="close">
    <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
-   <div><span className="close-byline">Iván Manfredi</span><h2>{CLOSE.title}</h2><p>{closeBody}</p>
+   <div><h2>{CLOSE.title}</h2><p>{closeBody}</p>
     <a className="studio-primary sp-close-cta" href={bookUrl(fixture.slug, 'close')} target="_blank" rel="noreferrer" data-scan-click="book-close">{CLOSE.cta} <ArrowUpRight size={18} aria-hidden="true"/></a>
    </div>
   </section>
