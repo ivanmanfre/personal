@@ -100,7 +100,7 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
   </div>
   {!!people.length && <details className="rv-all"><summary>See all {people.length} people and the posts they engaged with</summary><ul id="buyer-list" style={{scrollMarginTop: 90}}>{people.map(p => <li key={(p.profileUrl || p.name) + p.postUrl}><SourceLink url={p.profileUrl}>{p.name}</SourceLink><small>{p.company}</small><SourceLink url={p.postUrl}>{p.engaged === 'liked' ? 'Liked' : 'Commented on'} a {publication(p.competitor)} post</SourceLink></li>)}</ul></details>}
   {target && <FirstMessage fixture={fixture} person={target.person} note={target.note}/>}
-  {!!people.length && <a className="rv-book" href={bookUrl(fixture.slug, 'buyers')} target="_blank" rel="noreferrer" data-scan-click="book-buyers">Talk through {people.length === 1 ? 'this buyer' : `these ${people.length} buyers`} with Ivan <ArrowUpRight size={15}/></a>}
+  {!!people.length && <a className="rv-book" href={bookUrl(fixture.slug, 'buyers')} target="_blank" rel="noreferrer" data-scan-click="book-buyers">Talk through {people.length === 1 ? 'this buyer' : `these ${people.length} buyers`} with us <ArrowUpRight size={15}/></a>}
  </section>;
 }
 

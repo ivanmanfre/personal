@@ -93,7 +93,7 @@ export function StudioPlanV2({fixture, kind}: {fixture: JourneyFixture; kind: St
   <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults/></div>
   <section className="sp-close" data-scan-section="close">
    <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
-   <div><span className="close-byline">Iván Manfredi</span><h2>{CLOSE.title}</h2><p>{CLOSE.body}</p>
+   <div><h2>{CLOSE.title}</h2><p>{CLOSE.body}</p>
     <a className="studio-primary sp-close-cta" href={bookUrl(fixture.slug, 'close')} target="_blank" rel="noreferrer" data-scan-click="book-close">{CLOSE.cta} <ArrowUpRight size={18} aria-hidden="true"/></a>
     <small>{CLOSE.note}</small>
     {shape === 'fast' && <a className="sv2-share sv2-close-share" href={teamUrl(fixture.slug)}>{TEAM.share}<ArrowUpRight size={14} aria-hidden="true"/></a>}
