@@ -285,6 +285,7 @@ export function startStudioLayer(cfg) {
   function closeCut() {
     const sec = $('.sp-close'), copy = sec && $(':scope > div', sec), h = copy && $('h2', copy); if (!h) return;
     sec.classList.add('st-close');
+    if (!cfg.cut) return; // the team row at the close replaces the single cutout
     const cut = document.createElement('div'); cut.className = 'st-cut'; cut.innerHTML = `<img src="${cfg.cut}" alt="Ivan Manfredi">`; copy.appendChild(cut);
     const place = () => {
       const ws = $$('.w', h), last = ws[ws.length - 1]; if (!last) return;

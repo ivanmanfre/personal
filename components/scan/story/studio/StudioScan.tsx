@@ -35,6 +35,11 @@ import './studio-port.css';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c] as string));
 const isPrerender = () => typeof window !== 'undefined' && !!(window as unknown as {__RISE_PRERENDER__?: boolean}).__RISE_PRERENDER__;
+const TEAM_FACES = [
+ {name: 'Iván', src: '/scan-studio/team-ivan.webp'},
+ {name: 'Anna', src: '/scan-studio/cut-anna.webp'},
+ {name: 'Leah', src: '/scan-studio/cut-leah.webp'},
+];
 /** CLOSE.body without its last sentence: the approved page ends on the calendar line. */
 const closeBody = CLOSE.body.replace(/\s*Let’s map the process around your business\.$/, '');
 
@@ -80,7 +85,6 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
    sceneLabel: esc(`A shop front labelled ${company || fixture.founder.name}. A buyer gets ${first}’s message, walks to the window, finds nothing for them and leaves. The window then fills with ${first}’s posts and ${noun}. The next buyer stops, reads, walks in and replies.`),
    dm: (n: string) => esc(`Hey ${n}, I put together a free ${noun} for teams like yours. Want a copy?`),
    reply: esc('Yes please, send it over.'),
-   cut: asset('/scan-studio/cut-ivan.webp'),
    tiles: tiles.slice(0, 3),
   });
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,8 +110,10 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
   <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults niche/></div>
   <OfferBlock slug={fixture.slug} shape={shape} studio/>
   <section className="sp-close" data-scan-section="close">
-   <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
-   <div><h2>{CLOSE.title}</h2><p>{closeBody}</p>
+   <div><h2>{CLOSE.title}</h2>
+    {/* Ivan 12-07: the close shows the team that ran the conversation, side by side, no single name in charge. */}
+    <div className="sp-team">{TEAM_FACES.map(t => <figure key={t.name}><img src={asset(t.src)} alt={t.name} loading="lazy" decoding="async"/><figcaption>{t.name}</figcaption></figure>)}</div>
+    <p>{closeBody}</p>
     <a className="studio-primary sp-close-cta" href={bookUrl(fixture.slug, 'close')} target="_blank" rel="noreferrer" data-scan-click="book-close">{CLOSE.cta} <ArrowUpRight size={18} aria-hidden="true"/></a>
    </div>
   </section>
