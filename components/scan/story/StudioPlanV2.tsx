@@ -1,6 +1,6 @@
 import React from 'react';
 import {ArrowUpRight} from 'lucide-react';
-import type {JourneyFixture} from '../../dev/scan-walkthrough/journey/model';
+import {asset, type JourneyFixture} from '../../dev/scan-walkthrough/journey/model';
 import type {StoryKind} from '../../dev/scan-walkthrough/journey/connectedModel';
 import {ProspectPost, TextPost} from './StudioSamples';
 import {EmailCapture} from '../../dev/scan-walkthrough/journey/EmailCapture';
@@ -92,6 +92,7 @@ export function StudioPlanV2({fixture, kind}: {fixture: JourneyFixture; kind: St
   <Steps fixture={fixture} kind={kind}/>
   <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults/></div>
   <section className="sp-close" data-scan-section="close">
+   <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
    <div><h2>{CLOSE.title}</h2><p>{CLOSE.body}</p>
     <a className="studio-primary sp-close-cta" href={bookUrl(fixture.slug, 'close')} target="_blank" rel="noreferrer" data-scan-click="book-close">{CLOSE.cta} <ArrowUpRight size={18} aria-hidden="true"/></a>
     <small>{CLOSE.note}</small>
