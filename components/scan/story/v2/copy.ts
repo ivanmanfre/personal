@@ -24,10 +24,10 @@ export const START_NOTE = 'Plan for roughly 4-8 weeks of audience development wh
 /** Statements already on the sales deck. Add a line here only when Ivan has approved its wording. */
 export const SAFETY_LINES = ['You review posts on your board.', 'You tell us who to leave out.', 'Your audience, content and email list stay with you.'];
 export const CHECKED = (people: number, passed: number) => `${people} people checked. ${passed} passed.`;
-export const AFTER_BUYERS = {title: 'We start these conversations for you.', cta: 'Book a call with Iván'};
+export const AFTER_BUYERS = {title: 'We start these conversations for you.', cta: 'Book a call with us'};
 export const TEAM = {
   eyebrow: (company: string) => `For the team at ${company}`,
-  intro: (name: string) => `Iván Manfredi runs LinkedIn content, lead magnets and outreach for owners of agencies and service firms. This is the short version of the plan made for ${name}.`,
+  intro: (name: string) => `We run LinkedIn content, lead magnets and outreach for owners of agencies and service firms. This is the short version of the plan made for ${name}.`,
   numbers: 'Who we found',
   start: 'How we start',
   cta: 'Book a call together',

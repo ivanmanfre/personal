@@ -169,6 +169,3 @@
 .story-plan .sp-exhibit-signup .signup-example b { font-size:17px; line-height:1.3; }
 /* Side-by-side samples read as a spread: shrink them a notch on wide screens. */
 @media (min-width:1081px) { .story-plan .sp-grid-2 > .sp-exhibit:not(.is-full) > :not(figcaption) { zoom:.88; } }
-
-/* 12-07: close without a photo spans the full width */
-.story-plan .sp-close:not(:has(> img)) { grid-template-columns:minmax(0,1fr); }

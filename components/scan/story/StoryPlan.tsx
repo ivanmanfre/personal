@@ -185,7 +185,7 @@ export function StoryPlan({fixture, kind}: {fixture: JourneyFixture; kind: Story
   <StoryResults/>
   <section className="sp-close">
    <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi"/>
-   <div><span className="close-byline">Iván Manfredi</span><h2>Your next clients are already on LinkedIn.</h2><p>We find them, start the conversation and put them on your calendar. We ran Kyle Hunt’s LinkedIn for 90 days and his business went from $30k to $80k a month. {headlineName(plan.brand) || 'You'}{headlineName(plan.brand) ? ' is' : ' are'} next.</p><a className="story-primary sp-close-cta" href={BOOK} target="_blank" rel="noreferrer">Book a call with me <ArrowUpRight size={18} aria-hidden="true"/></a><small>30 minutes with me. You leave with the plan either way.</small></div>
+   <div><h2>Your next clients are already on LinkedIn.</h2><p>We find them, start the conversation and put them on your calendar. We ran Kyle Hunt’s LinkedIn for 90 days and his business went from $30k to $80k a month. {headlineName(plan.brand) || 'You'}{headlineName(plan.brand) ? ' is' : ' are'} next.</p><a className="story-primary sp-close-cta" href={BOOK} target="_blank" rel="noreferrer">Book a call with us <ArrowUpRight size={18} aria-hidden="true"/></a><small>30 minutes with us. You leave with the plan either way.</small></div>
   </section>
   <footer className="journey-footer"><a href="#top">Back to the start ↑</a></footer>
  </div>;
