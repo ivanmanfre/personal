@@ -49,20 +49,26 @@ export function startStudioLayer(cfg) {
 
   function init() {
     const body = document.body;
+    const isMob = mobile();
     body.querySelectorAll(':scope > .st-room, :scope > .st-grain, :scope > #stNav, :scope > #st-thread').forEach((n) => n.remove());
-    body.insertAdjacentHTML('afterbegin', '<div class="st-room" aria-hidden="true"><div class="st-pool p1"></div><div class="st-pool p2"></div><div class="st-vig"></div></div><div class="st-grain" aria-hidden="true"></div>');
-    body.insertAdjacentHTML('beforeend', `<header class="st-nav" id="stNav"><div class="st-wrap"><a class="st-mark" href="#top" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a><nav aria-label="${cfg.navLabel}"><a class="t" href="#content">The posts</a><a class="t" href="#resource">${cfg.kitLabel}</a><a class="t" href="#conversations">Outreach</a><a class="t" href="#diagnosis">Your plan</a><a class="st-btn" href="${CAL}" target="_blank" rel="noreferrer"><span class="dsk">Book a call with us</span><span class="mob">Book a call</span><i>↗</i></a></nav></div></header>`);
+    // Skip heavy ambient blur/grain layers on mobile WebViews to keep scroll smooth at 60fps.
+    if (!isMob) {
+      body.insertAdjacentHTML('afterbegin', '<div class="st-room" aria-hidden="true"><div class="st-pool p1"></div><div class="st-pool p2"></div><div class="st-vig"></div></div><div class="st-grain" aria-hidden="true"></div>');
+    }
+    const buyersLink = $('#buyers') ? '<a class="t" href="#buyers">Buyers</a>' : '';
+    body.insertAdjacentHTML('beforeend', `<header class="st-nav" id="stNav"><div class="st-wrap"><a class="st-mark" href="#top" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a><nav aria-label="${cfg.navLabel}"><a class="t" href="#content">The posts</a><a class="t" href="#resource">${cfg.kitLabel}</a>${buyersLink}<a class="t" href="#conversations">Outreach</a><a class="st-btn" href="${CAL}" target="_blank" rel="noreferrer" data-scan-click="book-nav"><span class="dsk">Book a call with us</span><span class="mob">Book a call</span><i>↗</i></a></nav></div></header>`);
     const hero = $('.rv-hero'); if (hero) hero.id = 'top';
 
-    swipes(); words(); counts(); dms(); scene(); closeCut(); carousel(); rack(); rail(); thread(); creepInit();
+    swipes(); words(); counts(); dms(); scene(); closeCut(); carousel(); rack(); rail();
+    if (!isMob) { thread(); creepInit(); }
     $$('.rv-chapter>header p, .go-target header p, .go-target dl, .rv-panels, .rv-note, .bp-workbench, .kp-head, .sp-stage, .bc-example, .studio-result-lead, .studio-results-support, .sv2-offer-lines, .sp-close p, .sp-close-cta, .st-scene-copy, .dart-board').forEach((el, i) => {
       if (el.closest('details')) return;
-      el.setAttribute('data-st-in', ''); if (RM) el.classList.add('on'); else io.observe(el);
+      el.setAttribute('data-st-in', ''); if (RM || isMob) el.classList.add('on'); else io.observe(el);
     });
 
     const nav = $('#stNav');
     let ticking = false;
-    function frame() { ticking = false; nav.classList.toggle('solid', scrollY > 40); if (!RM) creep(); sweep(); drawThread(); }
+    function frame() { ticking = false; nav.classList.toggle('solid', scrollY > 40); if (!RM && !isMob) { creep(); drawThread(); } sweep(); }
     addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true, signal: ac.signal });
     frame();
   }
@@ -99,7 +105,7 @@ export function startStudioLayer(cfg) {
         n.replaceWith(frag);
       });
       h.classList.add('seam');
-      if (RM || h.closest('.rv-hero')) requestAnimationFrame(() => h.classList.add('on')); else io.observe(h);
+      if (RM || mobile() || h.closest('.rv-hero')) requestAnimationFrame(() => h.classList.add('on')); else io.observe(h);
     });
   }
 

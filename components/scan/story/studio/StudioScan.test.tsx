@@ -8,6 +8,7 @@ import ScanStoryReport from '../ScanStoryReport';
 import {toStoryFixture} from '../adapter';
 import {validateEdition} from '../validate';
 import {scanStudioOn} from '../../../../scripts/scan-hero-switch.mjs';
+import {pickLeadCase} from '../StudioResults';
 import {bannerLines, bookingLabel, brandName, hasBuyerReport, withArticle} from './data';
 import rich from '../../../dev/scanlab/v2-rich.json';
 import thin from '../../../dev/scanlab/v2-thin.json';
@@ -135,5 +136,45 @@ describe('studio data helpers', () => {
   expect(hasBuyerReport(load(rich).fixture)).toBe(true);
   expect(hasBuyerReport(load(thin).fixture)).toBe(false);
   expect(hasBuyerReport(load(ownOnly).fixture)).toBe(true);
+ });
+});
+
+describe('studio conversion & mobile-first upgrades (2026-12-10)', () => {
+ it('hero shows verified buyer count badge and direct booking CTA without losing company copy', async () => {
+  const {container} = await studio(rich);
+  expect(container.querySelector('.rv-hero-badge')?.textContent).toMatch(/matching buyers? found active on LinkedIn/);
+  expect(container.querySelector('a[data-scan-click="book-hero"]')?.getAttribute('href')).toContain('calendly.com');
+  expect(container.querySelector('a[data-scan-click="action-hero-buyers"]')?.getAttribute('href')).toBe('#buyers');
+ });
+
+ it('orders real buyers before diagnosis so mobile readers hit buyer proof earlier', async () => {
+  const {container} = await studio(rich);
+  const buyers = container.querySelector('#buyers')!;
+  const diagnosis = container.querySelector('#diagnosis')!;
+  expect(buyers.compareDocumentPosition(diagnosis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ });
+
+ it('renders mobile post tab switcher and removes fake email input & fake Book a call in lead magnet mockup', async () => {
+  const {container} = await studio(rich);
+  expect(container.querySelectorAll('.sx-mob-tabs [role="tab"]').length).toBeGreaterThanOrEqual(2);
+  expect(container.querySelector('.sx-lm input[type="email"]')).toBeNull();
+  expect(container.querySelector('.sx-lm .lm-site-cta')).toBeNull();
+  expect(container.querySelector('.sx-worked')).toBeTruthy();
+ });
+
+ it('restores partner share link and brand-safety strip in Studio OfferBlock without showing price', async () => {
+  const {container} = await studio(rich);
+  const offer = container.querySelector('[data-scan-section="offer"]')!;
+  expect(offer.textContent).not.toMatch(/\$\d/);
+  expect(offer.querySelectorAll('.sx-safety li')).toHaveLength(3);
+  expect(offer.querySelector('a[data-scan-click="action-partner-share"]')?.getAttribute('href')).toMatch(/\/team\/$/);
+ });
+
+ it('selects niche-matched lead case study dynamically', () => {
+  expect(pickLeadCase('Founder @ Creator Talent & Influencer Agency')).toBe('davorin');
+  expect(pickLeadCase('CEO · Shopify Paid Media & CRO Agency')).toBe('mattan');
+  expect(pickLeadCase('Founder · B2B SaaS Growth Platform')).toBe('mattan');
+  expect(pickLeadCase('Executive Coach & Management Advisory')).toBe('kyle');
+  expect(pickLeadCase('')).toBe('kyle');
  });
 });

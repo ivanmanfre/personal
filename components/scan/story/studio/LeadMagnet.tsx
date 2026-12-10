@@ -28,9 +28,10 @@ export function LeadMagnet({fixture, kind}: {fixture: JourneyFixture; kind: Stor
   ['For the first message', opening || `${first} can open with what the ${noun} showed them.`],
  ].filter(([, t]) => t);
  const inside = skills.length ? skills.map(s => ({label: s.title, note: skillNote(s.when)})) : categories.map(c => ({label: c, note: ''}));
+ const leadSkill = skills[0];
  const headline = (plan.cover?.lines || []).filter(Boolean).join(' ') || r?.title || plan.magnet;
- const small = skills.length ? `${skills.length === 1 ? 'One Claude skill' : `${skills.length} Claude skills`}. Free.` : questions ? `${questions} questions. Free.` : 'Free.';
- function getIt(e: React.FormEvent) {
+ const small = skills.length ? `${skills.length === 1 ? 'One Claude skill' : `${skills.length} Claude skills`}. Live preview — no email needed to test.` : questions ? `${questions} questions. Live preview — no email needed to test.` : 'Live preview — no email needed to test.';
+ function getIt(e: React.FormEvent | React.MouseEvent) {
   e.preventDefault();
   if (skills.length) {
    const files = skills.map(s => ({path: s.name + '/SKILL.md', text: '---\nname: ' + s.name + '\ndescription: ' + JSON.stringify(s.when) + '\n---\n\n' + s.body.trim() + '\n\n## Try it\n' + s.tryIt + '\n'}));
@@ -45,18 +46,28 @@ export function LeadMagnet({fixture, kind}: {fixture: JourneyFixture; kind: Stor
   <ul className="lm-benefits">{benefits.map(([h, t], i) => <li key={h} style={{'--i': i} as React.CSSProperties}><small>{h}</small><p>{t}</p></li>)}</ul>
   <div className="lm-browser sx-lm" style={brand}><div className="lm-bar" aria-hidden="true"><i/><i/><i/><span className="lm-url">{address ? <><b>{address.host}</b>{address.path}</> : <b>{company}: free resources</b>}</span></div>
    <div className="lm-page">
-    <div className="lm-site" aria-hidden="true"><span className="sx-site-mark">{r?.brand ? <BrandMark ground={brandPalette(r.brand).light} height={22}/> : <b>{company}</b>}</span><span>Free resources</span><span className="lm-site-cta">Book a call</span></div>
+    <div className="lm-site" aria-hidden="true"><span className="sx-site-mark">{r?.brand ? <BrandMark ground={brandPalette(r.brand).light} height={22}/> : <b>{company}</b>}</span><span>Free resources</span><span className="lm-site-badge">Live preview</span></div>
     <div className="lm-hero">
      <div className="lm-hero-copy">{plan.cover?.left && <span className="lm-tag">{plan.cover.left}</span>}
       <h3>{headline}</h3>
       {(opt?.premise || plan.magnetWhy) && <p>{firstSentence(opt?.premise || '') || plan.magnetWhy}</p>}
-      <form className="lm-form" onSubmit={getIt}><input type="email" placeholder="you@company.com" aria-label="Work email"/><button type="submit"><Download size={15}/> Get the {noun}</button></form>
+      <div className="lm-form sx-lm-actions">
+       <button type="button" onClick={getIt} data-scan-click={skills.length ? 'action-lm-download' : 'action-lm-preview'}><Download size={15}/> {skills.length ? `Download sample ${noun} (.zip)` : `Preview the ${noun}`}</button>
+       <span className="sx-lm-capture-note">Your buyers enter a work email here to unlock it</span>
+      </div>
       <small>{small}</small></div>
      <div className="lm-hero-art" aria-hidden="true"><div className="lm-waves"><Waves/></div><div className="bp-stack sx-stack"><LmCover fixture={fixture} kind={kind}/></div></div>
     </div>
+    {leadSkill && <div className="sx-worked">
+     <small>Worked example · {leadSkill.title}</small>
+     <div className="sx-worked-grid">
+      <div><b>Buyer prompt</b><p>{leadSkill.tryIt}</p></div>
+      <div><b>What it checks &amp; flags</b><p>{skillNote(leadSkill.when) || firstSentence(leadSkill.body)}</p></div>
+     </div>
+    </div>}
     {!!inside.length && <ol className="lm-inside">{inside.slice(0, 5).map((it, i) => <li key={it.label}><span>{String(i + 1).padStart(2, '0')}</span><b>{it.label}</b>{it.note && <small>{it.note}</small>}</li>)}</ol>}
-    <details className="lm-try" ref={preview}><summary>Preview the {noun}</summary><div className="sx-lm-preview"><LeadMagnetPage kind={kind} domain={fixture.domain}/></div></details>
+    <details className="lm-try" ref={preview}><summary data-scan-click="action-lm-preview">Preview the {noun}</summary><div className="sx-lm-preview"><LeadMagnetPage kind={kind} domain={fixture.domain}/></div></details>
    </div></div>
-  {!!skills.length && <details className="rv-secondary"><summary>Read the {skills.length === 1 ? 'skill' : `${skills.length} skills`} and starter prompts</summary><SkillKit/></details>}
+  {!!skills.length && <details className="rv-secondary"><summary data-scan-click="action-lm-skills">Read the {skills.length === 1 ? 'skill' : `${skills.length} skills`} and starter prompts</summary><SkillKit/></details>}
  </div>;
 }

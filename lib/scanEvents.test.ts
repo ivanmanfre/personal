@@ -7,10 +7,10 @@ const h = (html: string) => { const d = document.createElement('div'); d.innerHT
 const a = (html: string) => h(html) as HTMLAnchorElement;
 
 type Entry = { target: Element; isIntersecting: boolean };
-let observers: Array<{ cb: (e: Entry[]) => void; els: Element[] }> = [];
+let observers: Array<{ cb: (e: Entry[]) => void; opts?: IntersectionObserverInit; els: Element[] }> = [];
 class FakeIO {
-  cb: (e: Entry[]) => void; els: Element[] = [];
-  constructor(cb: (e: Entry[]) => void) { this.cb = cb; observers.push(this); }
+  cb: (e: Entry[]) => void; opts?: IntersectionObserverInit; els: Element[] = [];
+  constructor(cb: (e: Entry[]) => void, opts?: IntersectionObserverInit) { this.cb = cb; this.opts = opts; observers.push(this); }
   observe(el: Element) { this.els.push(el); }
   unobserve() {}
   disconnect() { this.els = []; }
@@ -80,6 +80,16 @@ describe('startScanEvents', () => {
     link.click();
     vi.advanceTimersByTime(5000);
     expect(sent).toEqual([]);
+  });
+  it('uses threshold 0 so tall mobile sections can still fire, and tracks interactive data-scan-click buttons', () => {
+    document.body.innerHTML = '<section data-scan-section="buyers"></section><button id="btn" data-scan-click="action-shortlist-toggle">Keep</button>';
+    const sent: Array<{ events: unknown[] }> = [];
+    const stop = startScanEvents(document.body, 'acme-7', 80, (b) => { sent.push(b as { events: unknown[] }); });
+    expect(observers[0]?.opts?.threshold).toBe(0);
+    (document.getElementById('btn') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(2100);
+    expect(sent).toEqual([{ kind: 'event', open_id: 80, company_slug: 'acme-7', events: [{ kind: 'cta_click', name: 'action-shortlist-toggle' }] }]);
+    stop();
   });
 });
 

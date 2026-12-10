@@ -44,9 +44,9 @@ export function Target({fixture, buyers = true}: {fixture: JourneyFixture; buyer
     <ol>{rows.map((r, i) => { const off = out.has(r.key); return <li key={r.key} className={off ? 'is-out' : undefined} style={{'--i': i} as React.CSSProperties}>
      <span className="sl-av" aria-hidden="true">{initials(r.name)}</span>
      <div className="sl-who"><b>{r.name}</b>{r.sub && <small>{r.sub}</small>}{r.why && <p>{r.why}</p>}{r.source && <em>{r.source}</em>}</div>
-     <button type="button" className="sl-keep" aria-pressed={!off} onClick={() => flip(r.key)} aria-label={`${off ? 'Keep' : 'Leave out'} ${r.name}`}>{off ? 'Left out' : 'Keep'}</button>
+     <button type="button" className="sl-keep" aria-pressed={!off} data-scan-click="action-shortlist-toggle" onClick={() => flip(r.key)} aria-label={`${off ? 'Keep' : 'Leave out'} ${r.name}`}>{off ? 'Left out' : 'Keep'}</button>
     </li>; })}</ol>
-    <footer>{people.length > rows.length ? `+ ${people.length - rows.length} more found. ` : ''}You confirm which buyers fit and who to leave out. Choices on this preview reset on reload.</footer>
+    <footer>{people.length > rows.length ? `+ ${people.length - rows.length} more found. ` : ''}Already know or work with someone here? Tap Leave out — we always apply your exclusion list before outreach starts.</footer>
    </div>}
   </div>
   {buyers && <a href="#buyers">See where we found them ↓</a>}
