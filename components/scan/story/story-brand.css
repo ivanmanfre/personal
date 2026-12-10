@@ -20,6 +20,9 @@
 /* A logo with its own opaque background keeps its real colours on a small light chip; the one-colour filter only runs on transparent logos. */
 .brand-mark[data-logo=pending] { visibility:hidden; }
 .brand-mark[data-logo=opaque] { box-sizing:content-box; background:#fff; padding:3px 6px; border-radius:6px; object-position:center; }
+.brand-mark[data-logo-compact="1"] { padding:0; background:transparent; border-radius:6px; }
+.brand-mark-lockup { display:inline-flex; align-items:center; gap:9px; min-width:0; max-width:75%; }
+.brand-mark-lockup .brand-wordmark { max-width:none; }
 .brand-wordmark { font-size:18px; font-weight:700; letter-spacing:-.02em; }
 .brand-slide-copy { flex:1; display:flex; flex-direction:column; justify-content:safe center; padding-top:18px; }
 .brand-slide.is-dense .brand-slide-body { font-size:14px; }

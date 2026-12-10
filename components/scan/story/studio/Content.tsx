@@ -29,8 +29,8 @@ function Carousel() {
   <div className="bp-strip" ref={strip} tabIndex={0} aria-label={`Carousel, ${slides.length} slides`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onKeyDown={e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(page + (e.key === 'ArrowRight' ? 1 : -1)); } }}>
    {slides.map((sl, i) => <div key={i} className="bp-slide sx-slide" aria-label={`Slide ${i + 1} of ${slides.length}: ${sl.title}`}><BrandSlide index={i}/></div>)}
   </div>
-  <button type="button" className="bp-cnav bp-cprev" aria-label="Previous slide" disabled={!page} onClick={() => go(page - 1)}><ArrowLeft size={16}/></button>
-  <button type="button" className="bp-cnav bp-cnext" aria-label="Next slide" disabled={page === slides.length - 1} onClick={() => go(page + 1)}><ArrowRight size={16}/></button>
+  <button type="button" className="bp-cnav bp-cprev" aria-label="Previous slide" data-scan-click="action-carousel-prev" disabled={!page} onClick={() => go(page - 1)}><ArrowLeft size={16}/></button>
+  <button type="button" className="bp-cnav bp-cnext" aria-label="Next slide" data-scan-click="action-carousel-next" disabled={page === slides.length - 1} onClick={() => go(page + 1)}><ArrowRight size={16}/></button>
   <div className="bp-cdots" aria-hidden="true">{slides.map((_, i) => <i key={i} className={i === page ? 'on' : ''}/>)}</div>
  </div>;
 }
@@ -54,7 +54,7 @@ export function FeedPost({fixture, kind, draft, inGallery = false, full = false,
  // in the feed, "see more" opens the post full size; inside the full-size view the whole text is already open
  const more = (e: React.MouseEvent) => { if (onOpen) { e.preventDefault(); onOpen(); } };
  return <article className="bp-post" id={inGallery ? 'bp-post-' + ['carousel', 'text', 'magnet'].indexOf(draft.key) : undefined}>
-  <div className="bp-person">{avatar ? <img src={avatar} alt=""/> : <span className="sx-av">{fixture.founder.name[0]}</span>}<div><b>{fixture.founder.name}</b>{role && <small>{role}</small>}<small>Draft · <Globe2 size={11}/></small></div>{onOpen && <button type="button" className="bp-zoom-open" onClick={onOpen} aria-label="Open this post full size"><Maximize2 size={14}/><span>Expand</span></button>}</div>
+  <div className="bp-person">{avatar ? <img src={avatar} alt=""/> : <span className="sx-av">{fixture.founder.name[0]}</span>}<div><b>{fixture.founder.name}</b>{role && <small>{role}</small>}<small>Draft · <Globe2 size={11}/></small></div>{onOpen && <button type="button" className="bp-zoom-open" data-scan-click="action-post-expand" onClick={onOpen} aria-label="Open this post full size"><Maximize2 size={14}/><span>Expand</span></button>}</div>
   <div className="bp-body"><p>{copy[0]}</p>{copy.length > 1 && (full ? copy.slice(1).map((p, i) => <p key={i}>{p}</p>) : <details><summary onClick={more}>…see more</summary>{copy.slice(1).map((p, i) => <p key={i}>{p}</p>)}</details>)}</div>
   {draft.key === 'carousel' ? <Carousel/> : draft.key === 'magnet' ? <div className="sx-post-cover"><LmCover fixture={fixture} kind={kind}/></div> : null}
   {draft.key === 'magnet' && <a className="bc-case-link" href="#resource">Open the {resourceNoun(plan)} ↓</a>}
@@ -85,11 +85,17 @@ function Zoom({at, go, drafts, fixture, kind}: {at: number; go: (n: number | nul
  </div>, document.body);
 }
 
+const DRAFT_LABEL: Record<Draft['key'], string> = {carousel: 'Carousel', text: 'Founder post', magnet: 'Lead magnet'};
+
 export function Content({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {
- const plan = useStory(), drafts = useDrafts(), [zoom, setZoom] = useState<number | null>(null);
+ const plan = useStory(), drafts = useDrafts(), [zoom, setZoom] = useState<number | null>(null), [mobTab, setMobTab] = useState(0);
+ const active = Math.min(mobTab, Math.max(0, drafts.length - 1));
  return <div className="bp-section bp-fold-inner">
-  <div className={`bp-feed sx-feed-${drafts.length}`}>{drafts.map((d, k) => <div className="bp-feeditem" key={d.key}><FeedPost fixture={fixture} kind={kind} draft={d} inGallery onOpen={() => setZoom(k)}/></div>)}</div>
+  {drafts.length > 1 && <div className="sx-mob-tabs" role="tablist" aria-label="Sample LinkedIn posts">
+   {drafts.map((d, k) => <button key={d.key} type="button" role="tab" aria-selected={k === active} data-scan-click="action-mobile-post-tab" onClick={() => setMobTab(k)}>{DRAFT_LABEL[d.key]}</button>)}
+  </div>}
+  <div className={`bp-feed sx-feed-${drafts.length}`}>{drafts.map((d, k) => <div className={`bp-feeditem${k === active ? ' is-mob-active' : ''}`} key={d.key}><FeedPost fixture={fixture} kind={kind} draft={d} inGallery onOpen={() => setZoom(k)}/></div>)}</div>
   {zoom !== null && <Zoom at={zoom} go={setZoom} drafts={drafts} fixture={fixture} kind={kind}/>}
-  {plan.topicMap && <details className="rv-secondary"><summary>How we picked these topics</summary><div className="sx-brain"><StudioBrain map={plan.topicMap} name={fixture.founder.name}/></div></details>}
+  {plan.topicMap && <details className="rv-secondary"><summary data-scan-click="action-topic-map">How we picked these topics</summary><div className="sx-brain"><StudioBrain map={plan.topicMap} name={fixture.founder.name}/></div></details>}
  </div>;
 }

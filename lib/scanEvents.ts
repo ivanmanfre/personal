@@ -32,12 +32,15 @@ export function sectionName(el: Element): string | null {
   return clean(el.getAttribute('data-scan-section')) ?? clean(el.getAttribute('id'));
 }
 
-export function clickName(a: HTMLAnchorElement): string | null {
-  const explicit = clean(a.getAttribute('data-scan-click'));
+export function clickName(el: Element): string | null {
+  const explicit = clean(el.getAttribute('data-scan-click'));
   if (explicit) return explicit;
-  const cta = clean(a.getAttribute('data-cta'));
+  const cta = clean(el.getAttribute('data-cta'));
   if (cta) return clean('book-' + cta);
-  return isBookingHost(a.getAttribute('href') || '') ? 'book-link' : null;
+  if (el.tagName === 'A') {
+    return isBookingHost(el.getAttribute('href') || '') ? 'book-link' : null;
+  }
+  return null;
 }
 
 /** Adds the scan UTM tags to a booking link. Never overwrites a parameter that is already there. */
@@ -95,7 +98,8 @@ export function startScanEvents(root: HTMLElement, slug: string, openId: number,
             clearTimeout(t); timers.delete(en.target);
           }
         }
-      }, { threshold: 0.5 })
+      // threshold: 0 + central band rootMargin so sections taller than the mobile viewport still fire reliably.
+      }, { threshold: 0, rootMargin: '-20% 0px -20% 0px' })
     : null;
   const watch = () => {
     if (!io) return;
@@ -104,22 +108,40 @@ export function startScanEvents(root: HTMLElement, slug: string, openId: number,
     });
   };
 
+  let scrollRaf = 0;
+  const onScroll = () => {
+    if (stopped || scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, (doc?.scrollHeight || 0) - (window.innerHeight || 0));
+      if (maxScroll <= 100) return;
+      const pct = Math.min(100, Math.round(((window.scrollY || 0) / maxScroll) * 100));
+      for (const m of [25, 50, 75, 100] as const) {
+        if (pct >= m) push({ kind: 'section_view', name: `scroll-${m}` });
+      }
+    });
+  };
+
   const onClick = (ev: Event) => {
-    const a = (ev.target as Element | null)?.closest?.('a') as HTMLAnchorElement | null;
-    if (!a) return;
-    const name = clickName(a);
+    const target = ev.target as Element | null;
+    const hit = target?.closest?.('[data-scan-click], a') as Element | null;
+    if (!hit) return;
+    const name = clickName(hit);
     if (!name) return;
-    if (name.startsWith('book-')) {
+    if (hit.tagName === 'A' && name.startsWith('book-')) {
+      const a = hit as HTMLAnchorElement;
       const tagged = tagBookingHref(a.href, slug, name.slice(5));
       if (tagged !== a.href) a.href = tagged;
     }
     push({ kind: 'cta_click', name });
-    flush();   // the click may navigate away: send now
+    if (hit.tagName === 'A') flush();   // link click may navigate away: send now
   };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
 
   watch();
   root.addEventListener('click', onClick, true);
+  window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', flush);
   const tick = setInterval(() => { watch(); flush(); }, FLUSH_MS);
@@ -129,10 +151,12 @@ export function startScanEvents(root: HTMLElement, slug: string, openId: number,
     flush();
     stopped = true;
     clearInterval(tick);
+    if (scrollRaf) cancelAnimationFrame(scrollRaf);
     timers.forEach((t) => clearTimeout(t));
     timers.clear();
     io?.disconnect();
     root.removeEventListener('click', onClick, true);
+    window.removeEventListener('scroll', onScroll);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('pagehide', flush);
   };

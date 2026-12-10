@@ -88,22 +88,23 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
  const b = plan.resource?.brand, p = b ? brandPalette(b) : null;
  const vars = {'--sx-brand-font': brandFont(b?.font), ...(p ? {'--sx-dark': p.dark, '--sx-light': p.light, '--sx-accent': p.accent, '--sx-accent-ink': p.accentInk, '--sx-accent-on-dark': p.accentOnDark, '--sx-accent-on-dark-ink': contrastInk(p.accentOnDark), '--sx-accent-on-light': p.accentOnLight, '--sx-accent-on-light-ink': contrastInk(p.accentOnLight)} : {})} as React.CSSProperties;
  const shape = pageShape(fixture.firm);
+ const prospectContext = [fixture.founder.headline, fixture.buyer?.role, company, plan.buyerRole].filter(Boolean).join(' ');
  return <div className="connected-journey sample-story revenue-story story-plan story-plan-v2 story-plan-studio" style={vars}>
   <Hero fixture={fixture} kind={kind}/>
   <GuidedOpening>
-   {/* Ivan 12-04: the samples (posts, lead magnet, warm outreach) come first, then where they are today. */}
+   {/* Open samples first (posts + lead magnet), followed immediately by real named buyers & ICP shortlist before diagnosis/outreach. */}
    <OpenChapter id="content" title="How it would look on your feed"><Content fixture={fixture} kind={kind}/></OpenChapter>
    <OpenChapter id="resource" eyebrow="Your lead magnet" title={`The free ${noun} your buyers will ask for`} intro={`A free ${noun} ${first} gives away on LinkedIn. Every download gives ${company || 'you'} a named lead to follow up with.`}><LeadMagnet fixture={fixture} kind={kind}/></OpenChapter>
+   <Target fixture={fixture} buyers={hasBuyers}/>
+   <BuyerReport fixture={fixture}/>
    <OpenChapter id="conversations" title="How the conversation starts"><Outreach fixture={fixture}/></OpenChapter>
    <div id="diagnosis" data-scan-section="diagnosis"><DiagnosisArtifacts fixture={fixture} resultLabel="90-day goals"/></div>
    {fixture.profileAudit && <div className="sp-profile" data-scan-section="profile"><ProfilePreview fixture={fixture} kind={kind}/></div>}
-   <Target fixture={fixture} buyers={hasBuyers}/>
-   <BuyerReport fixture={fixture}/>
    <OpenChapter id="nurture" title="The email after they download"><div className="ob"><div className="ob-col ob-news"><GmailNewsletter fixture={fixture}/></div></div></OpenChapter>
    <OpenChapter id="calls" title="From first reply to booked call"><BookingExample fixture={fixture}/></OpenChapter>
   </GuidedOpening>
   {fixture.partnerStory && <PeopleStory story={fixture.partnerStory}/>}
-  <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults niche/></div>
+  <div id="stories" data-scan-section="stories" style={{scrollMarginTop: 90}}><StudioResults niche prospectContext={prospectContext}/></div>
   <OfferBlock slug={fixture.slug} shape={shape} studio/>
   <section className="sp-close" data-scan-section="close">
    <img src={asset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>

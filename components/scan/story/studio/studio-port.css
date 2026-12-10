@@ -115,7 +115,62 @@ html.st .fm-compose i{font:650 13px/1 StudioSans,system-ui;font-style:normal;pad
 
 /* the lead magnet's site bar and buttons in the prospect's brand */
 html.st .sx-lm .lm-site{background:var(--sx-light,#f4f1ea);color:var(--sx-dark,#16181a);font-family:var(--sx-brand-font),StudioSans,system-ui}
-html.st .sx-lm .lm-site-cta{background:var(--sx-accent-on-light,#16181a);color:var(--sx-accent-on-light-ink,#fbfaf7)}
+html.st .sx-lm .lm-site-badge{font:550 11px/1 StudioMono,monospace;letter-spacing:.04em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:1px solid currentColor;opacity:.68}
 html.st .sx-lm .lm-form button{background:var(--sx-accent-on-dark,#b8402c);color:var(--sx-accent-on-dark-ink,#fff)}
 html.st .sx-lm .lm-waves{color:var(--sx-accent-on-dark,#b8402c)}
 html.st .sx-lm .lm-hero p,html.st .sx-lm .lm-form input{font-family:var(--sx-brand-font),StudioSans,system-ui}
+
+/* 12-10 Conversion & Mobile-First Upgrades */
+/* Hero: verified buyer badge, dual action row, and non-overlapping edition cards */
+html.st .rv-hero-badge{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(255,152,121,.14);border:1px solid rgba(255,152,121,.34);color:#ffbaa3;font:600 12.5px/1.2 StudioSans,system-ui}
+html.st .rv-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:4px}
+html.st .rv-hero-secondary{display:inline-flex;align-items:center;gap:5px;padding:13px 18px;border-radius:999px;border:1px solid rgba(245,239,231,.28);background:rgba(255,255,255,.06);color:#f5efe7;text-decoration:none;font:600 14.5px/1 StudioSans,system-ui;transition:background .2s,border-color .2s}
+html.st .rv-hero-secondary:hover{background:rgba(255,255,255,.12);border-color:rgba(245,239,231,.5)}
+html.st .rv-hero-book{display:inline-flex;align-items:center;gap:4px;padding:10px 6px;color:#ffb395;text-decoration:none;font:600 14.5px/1 StudioSans,system-ui;text-underline-offset:4px}
+html.st .rv-hero-book:hover{text-decoration:underline}
+
+/* Prevent the tilted kit cover from obscuring the carousel slide headline */
+html.st .rv-editions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:center}
+html.st .rv-editions .rv-edition{position:relative!important;inset:auto!important;width:100%!important;max-width:250px;margin:auto;transform:none!important}
+html.st .rv-editions .rv-edition-post{order:1;transform:rotate(-2deg)!important}
+html.st .rv-editions .rv-edition-kit{order:2;transform:rotate(2deg)!important}
+
+/* Lead magnet: non-gated live preview button + worked skill output card */
+html.st .sx-lm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+html.st .sx-lm-actions button{min-height:44px;padding:11px 18px;border-radius:999px;border:0;display:inline-flex;align-items:center;gap:7px;font:650 14px/1 StudioSans,system-ui;cursor:pointer}
+html.st .sx-lm-capture-note{font:450 12.5px/1.35 StudioSans,system-ui;color:rgba(245,239,231,.72)}
+html.st .sx-worked{padding:16px 22px;background:var(--sx-light,#f5f0e6);color:var(--sx-dark,#1d1b18);border-bottom:1px solid color-mix(in srgb,var(--sx-dark,#1d1b18) 12%,transparent);font-family:var(--sx-brand-font),StudioSans,system-ui}
+html.st .sx-worked>small{display:block;font:600 11px/1.3 StudioMono,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--sx-accent-on-light,#8a432d);margin-bottom:10px}
+html.st .sx-worked-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.st .sx-worked-grid>div{background:color-mix(in srgb,var(--sx-light,#fffdf9) 60%,#ffffff);border:1px solid color-mix(in srgb,var(--sx-dark,#1d1b18) 12%,transparent);border-radius:10px;padding:12px 14px}
+html.st .sx-worked-grid b{display:block;font:650 12.5px/1.2 var(--sx-brand-font),StudioSans,system-ui;color:color-mix(in srgb,var(--sx-dark,#1d1b18) 72%,transparent);margin-bottom:5px}
+html.st .sx-worked-grid p{margin:0;font:450 13.5px/1.45 var(--sx-brand-font),StudioSans,system-ui;color:var(--sx-dark,#1d1b18)}
+
+/* Safety/trust lines inside OfferBlock (Studio mode) */
+html.st .sx-safety{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid rgba(245,239,231,.14)}
+html.st .sx-safety li{display:flex;align-items:flex-start;gap:8px;font:500 13.5px/1.4 StudioSans,system-ui;color:#d8d0c7}
+html.st .sx-safety svg{flex:none;margin-top:2px;color:#ff9879}
+
+/* Mobile-only post tab bar (saves ~2,200px vertical scroll on 390px screens) */
+html.st .sx-mob-tabs{display:none}
+@media(max-width:680px){
+ html.st .sx-mob-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(245,239,231,.12)}
+ html.st .sx-mob-tabs button{flex:1;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:#c9bfb4;font:600 13px/1.1 StudioSans,system-ui;cursor:pointer;transition:background .18s,color .18s}
+ html.st .sx-mob-tabs button[aria-selected="true"]{background:#f5efe7;color:#141210}
+ html.st .bp-feed .bp-feeditem:not(.is-mob-active){display:none}
+ html.st .st-rail{display:none!important}
+ html.st .rv-editions{gap:10px;margin-top:16px;padding:0!important}
+ html.st .rv-editions .rv-edition-post,html.st .rv-editions .rv-edition-kit{transform:none!important}
+ html.st .rv-hero{padding-top:24px!important;padding-bottom:28px!important}
+ html.st .rv-hero h1{font-size:clamp(34px,9.2vw,46px)!important;margin:12px 0 10px!important}
+ html.st .rv-hero p{font-size:15px!important;margin-bottom:16px!important}
+ html.st .rv-hero-actions{gap:8px}
+ html.st .rv-hero-actions .studio-primary,html.st .rv-hero-secondary{padding:11px 15px;font-size:13.5px}
+ html.st .rv-chapter,html.st .rv-buyers{padding-top:28px!important;padding-bottom:28px!important}
+ html.st .rv-chapter>header{padding:14px 0 14px!important;display:block!important}
+ html.st .lm-benefits{gap:8px!important}
+ html.st .lm-benefits li{padding:12px 14px!important}
+ html.st .sx-worked{padding:14px}
+ html.st .sx-worked-grid{grid-template-columns:1fr}
+ html.st .sx-safety{grid-template-columns:1fr;gap:8px}
+}

@@ -22,6 +22,10 @@ export const FirstSlide = () => { const plan = useStory(); return plan.slides?.l
 export function Hero({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {
  const plan = useStory(), root = useRef<HTMLElement>(null);
  const company = companyOf(plan, fixture), noun = resourceNoun(plan), avatar = fixture.founder.avatarUrl || fixture.profileAudit?.avatarUrl;
+ const marketCount = fixture.outsideBuyers?.people?.length || 0;
+ const ownCount = typeof fixture.audience?.engager_icp_count === 'number' ? fixture.audience.engager_icp_count : 0;
+ const buyerTotal = marketCount + ownCount;
+ const showBuyers = hasBuyerReport(fixture);
  useEffect(() => {
   const page = root.current?.closest('.story-plan');
   if (!page) return;
@@ -32,10 +36,16 @@ export function Hero({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}
   return () => observer.disconnect();
  }, []);
  return <section data-scan-section="hero" className="sv2-hero rv-hero" ref={root}>
-  <div className="rv-intro"><div className="rv-hero-copy"><div className="rv-byline">{avatar && <img src={avatar} alt=""/>}<span>Prepared for {fixture.founder.name}{company ? ` · ${company}` : ''}</span></div>
-   <h1>Make LinkedIn<br/>your <span className="swipe">revenue line.</span></h1>
+  <div className="rv-intro"><div className="rv-hero-copy">
+   <div className="rv-byline">{avatar && <img src={avatar} alt=""/>}<span>Prepared for {fixture.founder.name}{company ? ` · ${company}` : ''}</span></div>
+   {buyerTotal > 0 && <div className="rv-hero-badge">{buyerTotal === 1 ? '1 matching buyer' : `${buyerTotal} matching buyers`} found active on LinkedIn</div>}
+   <h1>{buyerTotal >= 3 ? <>{buyerTotal} active buyers.<br/>Let’s <span className="swipe">book them.</span></> : <>Make LinkedIn<br/>your <span className="swipe">revenue line.</span></>}</h1>
    <p>We write and publish your LinkedIn posts, send the {noun} to buyers who ask for it, and follow up until they book a call{company ? ` with ${company}` : ' with you'}.</p>
-   <a className="studio-primary" href="#content">See the plan <ArrowDown size={16}/></a></div>
+   <div className="rv-hero-actions">
+    <a className="studio-primary" href="#content" data-scan-click="action-hero-plan">See the plan <ArrowDown size={16}/></a>
+    {showBuyers && <a className="rv-hero-secondary" href="#buyers" data-scan-click="action-hero-buyers">See {buyerTotal === 1 ? 'the buyer' : `${buyerTotal} buyers`} <ArrowDown size={15}/></a>}
+    <a className="rv-hero-book" href={bookUrl(fixture.slug, 'hero')} target="_blank" rel="noreferrer" data-scan-click="book-hero">Book a call <ArrowUpRight size={15}/></a>
+   </div></div>
    <div className="rv-editions bp-section" aria-label={`${company || 'Your'} sample covers`}>
     <svg className="rv-ribbon" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-18 368 C86 367 78 280 166 281 S434 451 510 316 S550 133 624 121"/></svg>
     <a className="rv-edition rv-edition-kit" href="#resource" aria-label={`Open the ${noun}`}><LmCover fixture={fixture} kind={kind}/></a>
@@ -98,7 +108,7 @@ export function BuyerReport({fixture}: {fixture: JourneyFixture}) {
     {person && <><div className="rv-person"><span className="rv-initials">{initials(person.name)}</span><div><SourceLink url={person.profile_url}>{person.name}</SourceLink>{person.headline && <small>{shortHead(person.headline)}</small>}</div></div><p className="rv-action">{how} your post{person.date ? ` on ${when(person.date)}` : ''}.</p></>}
    </article>}
   </div>
-  {!!people.length && <details className="rv-all"><summary>See all {people.length} people and the posts they engaged with</summary><ul id="buyer-list" style={{scrollMarginTop: 90}}>{people.map(p => <li key={(p.profileUrl || p.name) + p.postUrl}><SourceLink url={p.profileUrl}>{p.name}</SourceLink><small>{p.company}</small><SourceLink url={p.postUrl}>{p.engaged === 'liked' ? 'Liked' : 'Commented on'} a {publication(p.competitor)} post</SourceLink></li>)}</ul></details>}
+  {!!people.length && <details className="rv-all"><summary data-scan-click="action-buyers-all">See all {people.length} people and the posts they engaged with</summary><ul id="buyer-list" style={{scrollMarginTop: 90}}>{people.map(p => <li key={(p.profileUrl || p.name) + p.postUrl}><SourceLink url={p.profileUrl}>{p.name}</SourceLink><small>{p.company}</small><SourceLink url={p.postUrl}>{p.engaged === 'liked' ? 'Liked' : 'Commented on'} a {publication(p.competitor)} post</SourceLink></li>)}</ul></details>}
   {target && <FirstMessage fixture={fixture} person={target.person} note={target.note}/>}
   {!!people.length && <a className="rv-book" href={bookUrl(fixture.slug, 'buyers')} target="_blank" rel="noreferrer" data-scan-click="book-buyers">Talk through {people.length === 1 ? 'this buyer' : `these ${people.length} buyers`} with us <ArrowUpRight size={15}/></a>}
  </section>;
