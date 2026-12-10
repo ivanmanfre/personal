@@ -137,10 +137,28 @@ export function startScanEvents(root: HTMLElement, slug: string, openId: number,
     push({ kind: 'cta_click', name });
     if (hit.tagName === 'A') flush();   // link click may navigate away: send now
   };
+  const onVideoPlay = (ev: Event) => {
+    const t = ev.target as Element | null;
+    if (t?.tagName === 'VIDEO') push({ kind: 'cta_click', name: clean(t.getAttribute('data-scan-video')) || 'video-play' });
+  };
+  const onVideoEnded = (ev: Event) => {
+    const t = ev.target as Element | null;
+    if (t?.tagName === 'VIDEO') push({ kind: 'cta_click', name: clean((t.getAttribute('data-scan-video') || 'video') + '-complete') || 'video-complete' });
+  };
+  const onDetailsToggle = (ev: Event) => {
+    const t = ev.target as HTMLDetailsElement | null;
+    if (t?.tagName === 'DETAILS' && t.open) {
+      const n = clean(t.getAttribute('data-scan-toggle') || t.getAttribute('id') || (t.classList.contains('ris-evidence') ? 'evidence-open' : ''));
+      if (n) push({ kind: 'cta_click', name: n });
+    }
+  };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
 
   watch();
   root.addEventListener('click', onClick, true);
+  root.addEventListener('play', onVideoPlay, true);
+  root.addEventListener('ended', onVideoEnded, true);
+  root.addEventListener('toggle', onDetailsToggle, true);
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', flush);
@@ -156,6 +174,9 @@ export function startScanEvents(root: HTMLElement, slug: string, openId: number,
     timers.clear();
     io?.disconnect();
     root.removeEventListener('click', onClick, true);
+    root.removeEventListener('play', onVideoPlay, true);
+    root.removeEventListener('ended', onVideoEnded, true);
+    root.removeEventListener('toggle', onDetailsToggle, true);
     window.removeEventListener('scroll', onScroll);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('pagehide', flush);

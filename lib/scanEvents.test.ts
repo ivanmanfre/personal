@@ -91,6 +91,30 @@ describe('startScanEvents', () => {
     expect(sent).toEqual([{ kind: 'event', open_id: 80, company_slug: 'acme-7', events: [{ kind: 'cta_click', name: 'action-shortlist-toggle' }] }]);
     stop();
   });
+  it('tracks video play/ended and evidence details toggle once each', () => {
+    document.body.innerHTML = '<video id="v" data-scan-video="method-video"></video><details id="d" class="ris-evidence"><summary>More</summary></details>';
+    const sent: Array<{ events: unknown[] }> = [];
+    const stop = startScanEvents(document.body, 'acme-8', 81, (b) => { sent.push(b as { events: unknown[] }); });
+    const v = document.getElementById('v') as HTMLVideoElement;
+    v.dispatchEvent(new Event('play'));
+    v.dispatchEvent(new Event('play'));
+    v.dispatchEvent(new Event('ended'));
+    const d = document.getElementById('d') as HTMLDetailsElement;
+    d.open = true;
+    d.dispatchEvent(new Event('toggle'));
+    vi.advanceTimersByTime(2100);
+    expect(sent).toEqual([{
+      kind: 'event',
+      open_id: 81,
+      company_slug: 'acme-8',
+      events: [
+        { kind: 'cta_click', name: 'method-video' },
+        { kind: 'cta_click', name: 'method-video-complete' },
+        { kind: 'cta_click', name: 'd' },
+      ],
+    }]);
+    stop();
+  });
 });
 
 describe('trackOpenWithEvents', () => {
