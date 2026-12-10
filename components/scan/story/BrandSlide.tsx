@@ -34,59 +34,75 @@ export const logoOn = (ground: string) => lum(ground) < .35 ? 'brightness(0) inv
 export const brandFont = (font?: string) => `${font ? `'${font}', ` : ''}'Schibsted Grotesk', Arial, sans-serif`;
 
 type LogoKind = 'pending' | 'alpha' | 'opaque';
-const logoKinds = new Map<string, LogoKind>(), logoProbes = new Map<string, Promise<LogoKind>>();
-/** A logo with no transparent edge is a picture with its own background; the one-colour filter would turn it into a solid box. */
-function probeLogo(url: string): Promise<LogoKind> {
+type LogoInfo = { kind: LogoKind; compact: boolean };
+const logoInfos = new Map<string, LogoInfo>(), logoProbes = new Map<string, Promise<LogoInfo>>();
+/** A logo with an opaque background or filled badge interior keeps its real colours; the one-colour filter only runs on transparent line-art/wordmarks so rounded icons never flatten into a solid square. */
+function probeLogo(url: string): Promise<LogoInfo> {
   // Vector logos are drawn without a background, and many sit on hosts that block pixel reads.
-  if (/\.svg([?#]|$)/i.test(url)) { logoKinds.set(url, 'alpha'); return Promise.resolve('alpha'); }
+  if (/\.svg([?#]|$)/i.test(url)) { const info: LogoInfo = { kind: 'alpha', compact: false }; logoInfos.set(url, info); return Promise.resolve(info); }
   let probe = logoProbes.get(url);
   if (!probe) {
-    probe = new Promise<LogoKind>(resolve => {
-      const done = (k: LogoKind) => { logoKinds.set(url, k); resolve(k); };
-      const timer = window.setTimeout(() => done('opaque'), 6000);
+    probe = new Promise<LogoInfo>(resolve => {
+      const done = (info: LogoInfo) => { logoInfos.set(url, info); resolve(info); };
+      const timer = window.setTimeout(() => done({ kind: 'opaque', compact: false }), 6000);
       // Read the bytes with fetch and decode from a same-origin object URL: the canvas is never tainted, and the prerender's image stub does not touch fetch.
       fetch(url, { mode: 'cors' }).then(r => r.ok ? r.blob() : Promise.reject(new Error('logo'))).then(blob => new Promise<void>((ok, fail) => {
         const local = URL.createObjectURL(blob), img = new Image();
         img.onload = () => {
           try {
+            const compact = img.naturalWidth > 0 && img.naturalHeight > 0 && (img.naturalWidth / img.naturalHeight) <= 1.35;
             const w = Math.min(img.naturalWidth, 120), h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth)), c = document.createElement('canvas');
             c.width = w; c.height = h;
             const ctx = c.getContext('2d', { willReadFrequently: true })!;
             ctx.drawImage(img, 0, 0, w, h);
-            const edge = [...Array.from({ length: w }, (_, x) => [x, 0]), ...Array.from({ length: w }, (_, x) => [x, h - 1]), ...Array.from({ length: h }, (_, y) => [0, y]), ...Array.from({ length: h }, (_, y) => [w - 1, y])];
-            done(edge.every(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3] >= 250) ? 'opaque' : 'alpha');
+            const data = ctx.getImageData(0, 0, w, h).data;
+            const alphaAt = (x: number, y: number) => data[(y * w + x) * 4 + 3];
+            const edgeOpaque =
+              Array.from({ length: w }, (_, x) => alphaAt(x, 0) >= 250 && alphaAt(x, h - 1) >= 250).every(Boolean) &&
+              Array.from({ length: h }, (_, y) => alphaAt(0, y) >= 250 && alphaAt(w - 1, y) >= 250).every(Boolean);
+            let opaquePx = 0;
+            const totalPx = w * h;
+            for (let i = 3; i < data.length; i += 4) if (data[i] >= 240) opaquePx++;
+            // Filled badges / rounded app icons have transparent corners but >65% opaque interior; keep their colours.
+            const isOpaque = edgeOpaque || (totalPx > 0 && opaquePx / totalPx >= 0.65);
+            done({ kind: isOpaque ? 'opaque' : 'alpha', compact });
             ok();
           } catch (e) { fail(e); } finally { URL.revokeObjectURL(local); }
         };
         img.onerror = () => { URL.revokeObjectURL(local); fail(new Error('logo')); };
         img.src = local;
-      })).catch(() => done('opaque')).finally(() => window.clearTimeout(timer));
+      })).catch(() => done({ kind: 'opaque', compact: false })).finally(() => window.clearTimeout(timer));
     });
     logoProbes.set(url, probe);
   }
   return probe;
 }
 /** The prerendered page already carries the answer: read it so the first client render does not flash. */
-const knownLogoKind = (url: string): LogoKind => {
-  const cached = logoKinds.get(url);
+const knownLogoInfo = (url: string): LogoInfo => {
+  const cached = logoInfos.get(url);
   if (cached) return cached;
-  const baked = typeof document === 'undefined' ? null : [...document.querySelectorAll<HTMLImageElement>('img.brand-mark[data-logo]')].find(i => i.getAttribute('src') === url)?.getAttribute('data-logo');
-  return baked === 'alpha' || baked === 'opaque' ? baked : 'pending';
+  const el = typeof document === 'undefined' ? null : [...document.querySelectorAll<HTMLImageElement>('img.brand-mark[data-logo]')].find(i => i.getAttribute('src') === url);
+  const baked = el?.getAttribute('data-logo');
+  const compact = el?.getAttribute('data-logo-compact') === '1';
+  return { kind: baked === 'alpha' || baked === 'opaque' ? baked : 'pending', compact };
 };
 
 export function BrandMark({ ground, height = 26 }: { ground: string; height?: number }) {
   const plan = useStory(), b = plan.resource.brand;
   const [failed, setFailed] = useState(false);
-  const [kind, setKind] = useState<LogoKind>(() => b.logo ? knownLogoKind(b.logo) : 'pending');
+  const [info, setInfo] = useState<LogoInfo>(() => b.logo ? knownLogoInfo(b.logo) : { kind: 'pending', compact: false });
   useEffect(() => {
-    if (!b.logo || kind !== 'pending') return;
+    if (!b.logo || info.kind !== 'pending') return;
     let live = true;
-    probeLogo(b.logo).then(k => { if (live) setKind(k); });
+    probeLogo(b.logo).then(next => { if (live) setInfo(next); });
     return () => { live = false; };
-  }, [b.logo, kind]);
-  return b.logo && !failed
-    ? <img className="brand-mark" data-logo={kind} src={b.logo} alt={plan.brand} style={{ height, filter: kind === 'alpha' ? logoOn(ground) : undefined }} onError={() => setFailed(true)}/>
-    : <b className="brand-mark brand-wordmark">{plan.brand.split(/\s+[-|–:]\s+/)[0]}</b>;
+  }, [b.logo, info.kind]);
+  const wordmark = plan.brand.split(/\s+[-|–:]\s+/)[0];
+  if (!b.logo || failed) return <b className="brand-mark brand-wordmark">{wordmark}</b>;
+  const img = <img className="brand-mark" data-logo={info.kind} data-logo-compact={info.compact ? '1' : undefined} src={b.logo} alt={info.compact ? '' : plan.brand} aria-hidden={info.compact || undefined} style={{ height, filter: info.kind === 'alpha' ? logoOn(ground) : undefined }} onError={() => setFailed(true)}/>;
+  return info.compact
+    ? <span className="brand-mark-lockup">{img}<b className="brand-wordmark">{wordmark}</b></span>
+    : img;
 }
 
 export function BrandSlide({ index }: { index: number }) {
