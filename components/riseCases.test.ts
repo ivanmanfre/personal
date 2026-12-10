@@ -8,16 +8,17 @@ describe('riseCases', () => {
     expect(caseUrl(cs[0])).toBe('https://risedtc.com/projects/josie-maran/?utm_source=scan&utm_medium=case&utm_campaign=growth-scan&utm_content=josie-maran');
   });
 
-  it('picks by the store category and falls back to apparel', () => {
+  it('picks by the store category and falls back to general cross-category proof', () => {
     expect(caseVertical(['gold hoop earrings'])).toBe('accessories');
     expect(caseVertical(['linen shirts', 'summer dress'])).toBe('apparel');
     expect(caseVertical(['cast iron cookware'])).toBe('home');
     expect(caseVertical(['skinny jeans'])).toBe('apparel');
-    expect(caseVertical([])).toBe('apparel');
+    expect(caseVertical(['supplement', 'vitamin'])).toBe('general');
+    expect(caseVertical([])).toBe('general');
   });
 
   it('every vertical shows three distinct cases with an image and at least one stat', () => {
-    for (const w of [['lash'], ['earring'], ['grill'], ['shirt']]) {
+    for (const w of [['lash'], ['earring'], ['grill'], ['shirt'], ['supplement']]) {
       const cs = casesFor(w);
       expect(new Set(cs.map((c) => c.slug)).size).toBe(3);
       for (const c of cs) {

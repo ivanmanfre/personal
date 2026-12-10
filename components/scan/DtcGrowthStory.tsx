@@ -6,10 +6,36 @@ import { adPoolLine, metaDomainCountVerified, metaZeroConsistent, metaZeroVerifi
 type Mark = { x: number; y: number; w: number; h: number };
 type Capture = { url: string; source_url: string; captured_at: string; kind?: 'ad' | 'page'; quote?: string; mark?: Mark };
 type Section = { test_index: number; headline: string; body: string; action: string; lane: 'paid' | 'store'; proposal_type?: 'paid_creative'; capture?: Capture; captures?: Capture[]; ad?: { url: string; quote: string; destinations: string[]; observed_at?: string } };
+export type CompetitorAdRow = {
+  name: string;
+  domain: string;
+  active_ad_count: number;
+  fresh_30d_pct?: number | null;
+  sampled_ads?: number | null;
+  source_url: string;
+  fetched_at: string;
+};
+export type CompetitorBenchmarkData = {
+  version: 'rise-rivals-2026-12-10';
+  store_count?: number | null;
+  store_fresh_30d_pct?: number | null;
+  rivals: CompetitorAdRow[];
+};
+export type ProposedAdMockup = {
+  title: string;
+  image_url: string;
+  source_url: string;
+  product_name?: string;
+  review_quote?: string;
+  proposed_untested: true;
+  created_at?: string;
+};
 export interface DtcStandardPresentation {
   version: 'rise-standard-2026-10-14'; domain: string; requested_domain?: string; headline: string; intro: string;
   review: { approved: boolean; checked_at?: string };
   hero_capture?: Capture | null; sections: Section[];
+  competitor_benchmark?: CompetitorBenchmarkData | null;
+  ad_mockups?: ProposedAdMockup[] | null;
 }
 const safe = (url?: string) => { try { const u = new URL(url!); return /^https?:$/.test(u.protocol) && !u.username && !u.password; } catch { return false; } };
 const dated = (date?: string) => !!date && Number.isFinite(Date.parse(date));
@@ -49,18 +75,78 @@ const linkZero = (key: string, block: any) => key === 'meta' && block?.status ==
 // Never the page's total: it only prints where the total is unknown, and the pool line stays closed to it.
 const domainCount = (key: string, block: any): any => key === 'meta' && metaDomainCountVerified(block) ? block.domain_count : null;
 
-function AdEvidence({ ads, adPool }: { ads: any; adPool?: any }) {
+function CompetitorBenchmark({ benchmark, brandName, storeCount }: { benchmark?: CompetitorBenchmarkData | null; brandName: string; storeCount: number | null }) {
+  if (!benchmark || benchmark.version !== 'rise-rivals-2026-12-10' || !Array.isArray(benchmark.rivals)) return null;
+  const rivals = benchmark.rivals.filter(r =>
+    r && typeof r.name === 'string' && r.name.trim() && typeof r.domain === 'string' && r.domain.trim()
+    && Number.isInteger(r.active_ad_count) && r.active_ad_count >= 0
+    && safe(r.source_url) && dated(r.fetched_at),
+  ).slice(0, 3);
+  if (!rivals.length) return null;
+  const ownCount = Number.isInteger(storeCount) ? storeCount : (Number.isInteger(benchmark.store_count) ? benchmark.store_count! : null);
+  const maxCount = Math.max(1, ownCount ?? 0, ...rivals.map(r => r.active_ad_count));
+  return <div className="ris-rivals" data-rivals-benchmark="1" data-reveal>
+    <div className="ris-rivals-head">
+      <p className="ris-label">Category Meta Ad Library benchmark</p>
+      <p>Verified domain-matched stores checked alongside yours. Counts show active creative volume only, not spend or sales.</p>
+    </div>
+    <div className="ris-rivals-bars">
+      {ownCount !== null ? <div className="ris-rival-row ris-rival-own">
+        <div className="ris-rival-name"><strong>{brandName || 'Your store'}</strong><span>You</span></div>
+        <div className="ris-rival-track"><span style={{ width: `${Math.max(4, Math.round((ownCount / maxCount) * 100))}%` }} /></div>
+        <div className="ris-rival-meta"><b>{ownCount}</b>{typeof benchmark.store_fresh_30d_pct === 'number' ? <small>{Math.round(benchmark.store_fresh_30d_pct)}% fresh 30d</small> : null}</div>
+      </div> : null}
+      {rivals.map(r => <div className="ris-rival-row" key={r.domain}>
+        <div className="ris-rival-name"><strong>{r.name}</strong><a href={r.source_url} target="_blank" rel="noopener noreferrer">Ad Library ↗</a></div>
+        <div className="ris-rival-track"><span style={{ width: `${Math.max(4, Math.round((r.active_ad_count / maxCount) * 100))}%` }} /></div>
+        <div className="ris-rival-meta"><b>{r.active_ad_count}</b>{typeof r.fresh_30d_pct === 'number' ? <small>{Math.round(r.fresh_30d_pct)}% fresh 30d</small> : <small>Checked {date(r.fetched_at)}</small>}</div>
+      </div>)}
+    </div>
+  </div>;
+}
+
+function ProposedAdMockups({ mockups }: { mockups?: ProposedAdMockup[] | null }) {
+  if (!Array.isArray(mockups)) return null;
+  const valid = mockups.filter(m =>
+    m && m.proposed_untested === true && typeof m.title === 'string' && m.title.trim()
+    && safe(m.image_url) && safe(m.source_url),
+  ).slice(0, 2);
+  if (!valid.length) return null;
+  return <section id="ad-concepts" className="ris-mockups" data-ad-mockups="1">
+    <div className="ris-shell ris-section">
+      <p className="ris-label">Proposed Meta ad concepts · Untested</p>
+      <div className="ris-mockups-intro" data-reveal>
+        <h2>What a first creative test could look like</h2>
+        <p className="ris-body">Built from your live product photos and customer language. These are untested concepts prepared for review, not live ads.</p>
+      </div>
+      <div className="ris-mockups-grid">
+        {valid.map((m, i) => <figure className="ris-mockup-card" key={`${m.image_url}-${i}`} data-reveal>
+          <span className="ris-mockup-badge">Proposed concept · Untested</span>
+          <img src={m.image_url} alt={`Proposed Meta ad concept: ${m.title}`} loading="lazy" />
+          <figcaption>
+            <strong dir="auto">{m.title}</strong>
+            {m.product_name ? <span>{m.product_name}</span> : null}
+            <a href={m.source_url} target="_blank" rel="noopener noreferrer">Built from your live page ↗</a>
+          </figcaption>
+        </figure>)}
+      </div>
+    </div>
+  </section>;
+}
+
+function AdEvidence({ ads, adPool, benchmark, brandName }: { ads: any; adPool?: any; benchmark?: CompetitorBenchmarkData | null; brandName: string }) {
   const shown = (key: string, count: string): number | null => {
     const block = ads?.[key], value = block?.data?.[count];
     const confirmed = ((block?.status === 'present' && value > 0) || ((block?.status === 'empty' || block?.status === 'present') && value === 0 && (key === 'google' || metaZeroVerified(block) || linkZero(key, block))));
     return confirmed && Number.isInteger(value) && value >= 0 && dated(block.fetched_at) && safe(block.source_url) ? value : null;
   };
-  const poolLine = adPoolLine(adPool, ads?.meta, shown('meta', 'active_ad_count'));
+  const metaShown = shown('meta', 'active_ad_count');
+  const poolLine = adPoolLine(adPool, ads?.meta, metaShown);
   return <section id="public-ads" className="ris-shell ris-public-ads"><p className="ris-label">Public ad records</p><div className="ris-ad-stats">{[['meta', 'Active Meta ads', 'active_ad_count'], ['google', 'Google creatives in the public records', 'ads_found']].map(([key, label, count]) => {
     const block = ads?.[key], value = shown(key, count), dc = value === null ? domainCount(key, block) : null;
     if (dc) return <div key={key}><strong>{dc.at_least ? <small>At least </small> : null}{dc.count}</strong><span>Active Meta ads showing your domain</span><small>Checked {date(dc.fetched_at)} · <a href={dc.source_url} target="_blank" rel="noopener noreferrer">Source ↗</a></small></div>;
     return <div key={key}>{value !== null ? <><strong>{block.data.capped ? <small>At least </small> : null}{value}</strong><span>{linkZero(key, block) ? 'Active Meta ads showing your domain' : key === 'meta' && value === 0 ? 'Active Meta ads on the identified Facebook page' : label}</span><small>Checked {date(block.fetched_at)} · <a href={block.source_url} target="_blank" rel="noopener noreferrer">Source ↗</a></small></> : <><span>{key === 'meta' ? 'Meta' : 'Google'}</span><small>No confirmed count for this review.</small></>}</div>;
-  })}<p>Public ad records do not show spend or sales.</p></div>{poolLine ? <p className="ris-ad-pool" data-ad-pool="1">{poolLine}</p> : null}</section>;
+  })}<p>Public ad records do not show spend or sales.</p></div>{poolLine ? <p className="ris-ad-pool" data-ad-pool="1">{poolLine}</p> : null}<CompetitorBenchmark benchmark={benchmark} brandName={brandName} storeCount={metaShown} /></section>;
 }
 
 function CaptureImage({ capture, alt, hero = false }: { capture: Capture; alt: string; hero?: boolean }) {
@@ -139,15 +225,15 @@ export function DtcGrowthStory({ companyName, domain, data, ads, adPool, booking
     const pages = captures.filter(c => c.kind !== 'ad');
     const primaryEvidence = ads.length ? ads : pages.length === 1 ? pages : [];
     const gallery = ads.length || pages.length > 1 ? pages : [];
-    const action = <div className="ris-takeaway" data-reveal><span>One change</span><p>{section.action}</p></div>;
+    const action = <div className="ris-takeaway" data-reveal><span>One change</span><p dir="auto">{section.action}</p></div>;
     const shot = (c: Capture) => <EvidenceShot key={c.url} capture={c} alt={c.kind === 'ad' ? `Public ad for ${section.headline}` : c.quote ? `“${c.quote}” on the source page for ${section.headline}` : `Source page for ${section.headline}`} />;
     return <section id={`finding-${section.test_index}`} key={section.test_index} className={`ris-standard-finding ${i % 2 ? 'ris-pair-section' : ''}`}>
       <div className="ris-shell ris-section">
         <p className="ris-label">{String(i + 1).padStart(2, '0')} / {section.proposal_type === 'paid_creative' ? 'Proposed paid test' : section.lane === 'paid' ? 'Paid ads' : 'Your store'}</p>
         <div className="ris-standard-grid">
           <div data-reveal>
-            <h2>{section.headline}</h2>
-            <div className="ris-observation">{section.body.split(/\n\s*\n/).map((paragraph, index) => <p className="ris-body" key={index}>{paragraph}</p>)}</div>
+            <h2 dir="auto">{section.headline}</h2>
+            <div className="ris-observation">{section.body.split(/\n\s*\n/).map((paragraph, index) => <p className="ris-body" dir="auto" key={index}>{paragraph}</p>)}</div>
             {!ads.length ? action : null}
           </div>
           {primaryEvidence.length ? <div className="ris-evidence-shots">{primaryEvidence.map(shot)}</div> : null}
@@ -163,8 +249,8 @@ export function DtcGrowthStory({ companyName, domain, data, ads, adPool, booking
   };
   return <div className="ris-story ris-standard" ref={root} onClick={navigate} data-rise-story={s.version}>
     <nav className="ris-nav" aria-label="Report navigation"><a href="https://risedtc.com" className="ris-logo"><img src={logo} alt="RISE DTC" /></a><div><a href="#public-ads">Paid ads</a>{s.sections.some(x => x.lane === 'store' && !x.proposal_type) ? <a href={`#finding-${s.sections.find(x => x.lane === 'store' && !x.proposal_type)!.test_index}`}>Your store</a> : null}</div><a className="ris-nav-cta" href="#rise-conversation">Let’s talk ↗</a></nav>
-    <div ref={wrapper} className="ris-smooth-wrapper"><div ref={content} className="ris-smooth-content"><header className="ris-hero"><div className="ris-shell ris-hero-grid"><div><p className="ris-label" data-reveal>Growth review · {s.sections.length} {s.sections.length === 1 ? 'finding' : 'findings'}</p><h1 data-reveal>{brandName || 'Your growth review'}</h1><p className="ris-lead" data-reveal>{s.intro}</p><a className="ris-explore" href={`#finding-${primary[0].test_index}`} data-reveal>Explore the findings <span>↓</span></a></div>{s.hero_capture ? <figure className="ris-standard-capture" data-reveal><a href={s.hero_capture.source_url} target="_blank" rel="noopener noreferrer"><CaptureImage capture={s.hero_capture} alt={`${brandName || 'Reviewed store'} homepage`} hero /></a><figcaption>Your store · Captured {date(s.hero_capture.captured_at)}</figcaption></figure> : null}</div><div className={`ris-shell ris-chapters ${primary.length === 1 ? 'ris-one-chapter' : ''}`}>{primary.map((x, i) => <a key={x.test_index} href={`#finding-${x.test_index}`}><b>{String(i + 1).padStart(2, '0')}</b><span><small>{x.proposal_type === 'paid_creative' ? 'Proposed paid test' : x.lane === 'paid' ? 'Paid ads' : 'Your store'}</small><strong>{x.headline}</strong></span></a>)}</div></header>
-      <main><AdEvidence ads={ads} adPool={adPool} />{primary.map(finding)}<RiseCallClose companyName={companyName} bookingUrl={bookingUrl} cases={cases} />{secondary.length ? <details id="other-store-ideas" className="ris-secondary"><summary className="ris-shell"><div><strong>Other store ideas</strong><p>{secondary.length} additional {secondary.length === 1 ? 'finding' : 'findings'} from this review.</p></div><span aria-hidden="true">+</span></summary><div>{secondary.map((x, i) => finding(x, i + primary.length))}</div></details> : null}</main>
+    <div ref={wrapper} className="ris-smooth-wrapper"><div ref={content} className="ris-smooth-content"><header id="hero" data-scan-section="hero" className="ris-hero"><div className="ris-shell ris-hero-grid"><div><p className="ris-label" data-reveal>Growth review · {s.sections.length} {s.sections.length === 1 ? 'finding' : 'findings'}</p><h1 dir="auto" data-reveal>{brandName || 'Your growth review'}</h1><p className="ris-lead" dir="auto" data-reveal>{s.intro}</p><a className="ris-explore" href={`#finding-${primary[0].test_index}`} data-reveal>Explore the findings <span>↓</span></a></div>{s.hero_capture ? <figure className="ris-standard-capture" data-reveal><a href={s.hero_capture.source_url} target="_blank" rel="noopener noreferrer"><CaptureImage capture={s.hero_capture} alt={`${brandName || 'Reviewed store'} homepage`} hero /></a><figcaption>Your store · Captured {date(s.hero_capture.captured_at)}</figcaption></figure> : null}</div><div className={`ris-shell ris-chapters ${primary.length === 1 ? 'ris-one-chapter' : ''}`}>{primary.map((x, i) => <a key={x.test_index} href={`#finding-${x.test_index}`}><b>{String(i + 1).padStart(2, '0')}</b><span><small>{x.proposal_type === 'paid_creative' ? 'Proposed paid test' : x.lane === 'paid' ? 'Paid ads' : 'Your store'}</small><strong dir="auto">{x.headline}</strong></span></a>)}</div></header>
+      <main><AdEvidence ads={ads} adPool={adPool} benchmark={s.competitor_benchmark} brandName={brandName} />{primary.map(finding)}<ProposedAdMockups mockups={s.ad_mockups} /><RiseCallClose companyName={companyName} bookingUrl={bookingUrl} cases={cases} />{secondary.length ? <details id="other-store-ideas" className="ris-secondary"><summary className="ris-shell"><div><strong>Other store ideas</strong><p>{secondary.length} additional {secondary.length === 1 ? 'finding' : 'findings'} from this review.</p></div><span aria-hidden="true">+</span></summary><div>{secondary.map((x, i) => finding(x, i + primary.length))}</div></details> : null}</main>
       <footer className="ris-shell ris-footer"><a href={`https://${domain}`} target="_blank" rel="noopener noreferrer">{brandName ? `Prepared for ${brandName}` : 'Reviewed store'} ↗</a><details><summary>About this review</summary><p>A dated review of store pages and available public ad records. These are proposed changes. Actual sales, acquisition costs and profit need store and ad-account data.</p></details></footer>
     </div></div>
   </div>;

@@ -55,3 +55,41 @@
 .ris-story .ris-zoom-open:focus-visible,.ris-story summary:focus-visible,.ris-story a:focus-visible{outline:3px solid #167a97;outline-offset:3px}
 .ris-standard .ris-evidence > summary{min-height:44px}
 .ris-public-ads .ris-ad-pool{font-size:18px;line-height:1.6;font-weight:600;max-width:760px;margin:0;padding:20px 0 0;border-top:1px solid #ccc}
+
+.ris-rivals{margin-top:28px;padding-top:24px;border-top:1px solid #ccc}
+.ris-rivals-head{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap;margin-bottom:16px}
+.ris-rivals-head .ris-label{margin:0}
+.ris-rivals-head p:not(.ris-label){margin:0;font-size:13px;color:#555;max-width:520px;line-height:1.5}
+.ris-rivals-bars{display:grid;gap:12px}
+.ris-rival-row{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr) minmax(90px,130px);gap:16px;align-items:center}
+.ris-rival-name{display:grid;gap:2px;font-size:14px}
+.ris-rival-name strong{font-weight:800}
+.ris-rival-name span,.ris-rival-name a{font-size:12px;color:#555}
+.ris-rival-name a{text-decoration:underline}
+.ris-rival-track{height:14px;background:#ecebe6;overflow:hidden}
+.ris-rival-track span{display:block;height:100%;background:#111}
+.ris-rival-own .ris-rival-track span{background:var(--ris-yellow);box-shadow:inset 0 0 0 1px #111}
+.ris-rival-meta{display:flex;align-items:baseline;gap:8px;justify-content:flex-end;font-size:14px;white-space:nowrap}
+.ris-rival-meta b{font:700 18px/1 Sora,sans-serif}
+.ris-rival-meta small{font-size:12px;color:#555}
+
+.ris-mockups{background:#111;color:#fff}
+.ris-mockups-intro{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:end;margin-bottom:40px}
+.ris-mockups-intro .ris-body{margin:0;color:#d6d6d6}
+.ris-mockups-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.ris-mockups-grid:has(>:only-child){grid-template-columns:minmax(0,520px)}
+.ris-mockup-card{margin:0;background:#1b1b1b;border:1px solid #333;padding:20px;display:grid;gap:16px}
+.ris-mockup-badge{display:inline-block;justify-self:start;background:var(--ris-yellow);color:#111;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px}
+.ris-mockup-card img{width:100%;height:auto;display:block;border:1px solid #2c2c2c;background:#000}
+.ris-mockup-card figcaption{display:grid;gap:6px;font-size:14px}
+.ris-mockup-card figcaption strong{font-size:17px;line-height:1.35}
+.ris-mockup-card figcaption span{color:#bdbdbd;font-size:13px}
+.ris-mockup-card figcaption a{color:var(--ris-yellow);text-decoration:underline;font-weight:700;font-size:13px;margin-top:4px}
+
+.ris-close-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ris-share-btn{background:transparent;border:2px solid #111;color:#111;padding:18px 20px;font-size:15px;font-weight:800;cursor:pointer;min-height:44px}
+.ris-share-btn:hover{background:#111;color:#fff}
+.ris-close-grid>div>p.ris-close-alt{font-size:15px;line-height:1.5;margin:18px 0 0;opacity:.88}
+
+@media(max-width:760px){.ris-rival-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.ris-rival-track{grid-column:1 / -1;order:3}.ris-mockups-intro,.ris-mockups-grid{grid-template-columns:1fr;gap:24px}}
+@media print{.ris-nav,.ris-share-btn,.ris-close-alt,.ris-zoom-hint{display:none!important}.ris-smooth-content{padding-top:0}}

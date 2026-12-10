@@ -260,3 +260,34 @@ describe('verified Meta domain count', () => {
     expect(html({ ...mixed, status: 'error' })).not.toContain('showing your domain');
   });
 });
+
+describe('Scan v3 competitor benchmark, ad mockups, hero tracking and RTL', () => {
+  it('renders verified competitor benchmark and untested ad mockups, and fails closed on invalid shapes', () => {
+    const data = story();
+    data.presentation.competitor_benchmark = {
+      version: 'rise-rivals-2026-12-10',
+      store_count: 6,
+      store_fresh_30d_pct: 17,
+      rivals: [
+        { name: 'Rival One', domain: 'rivalone.com', active_ad_count: 42, fresh_30d_pct: 55, source_url: 'https://www.facebook.com/ads/library/?view_all_page_id=10', fetched_at: SEEN },
+        { name: 'Bad Rival', domain: 'bad.com', active_ad_count: -1, source_url: 'javascript:alert(1)', fetched_at: SEEN },
+      ],
+    };
+    data.presentation.ad_mockups = [
+      { title: 'Review hook on bestseller', image_url: 'https://x.supabase.co/mockup1.png', source_url: PET, product_name: 'Tvati Pet', proposed_untested: true },
+      { title: 'Unlabelled mockup', image_url: 'https://x.supabase.co/mockup2.png', source_url: PET, proposed_untested: false },
+    ];
+    const html = renderToStaticMarkup(page(data));
+    expect(html).toContain('data-scan-section="hero"');
+    expect(html).toContain('dir="auto"');
+    expect(html).toContain('data-rivals-benchmark="1"');
+    expect(html).toContain('Rival One');
+    expect(html).not.toContain('Bad Rival');
+    expect(html).toContain('data-ad-mockups="1"');
+    expect(html).toContain('Review hook on bestseller');
+    expect(html).toContain('Proposed concept · Untested');
+    expect(html).not.toContain('Unlabelled mockup');
+    expect(html).toContain('data-scan-click="share-team-link"');
+    expect(html).toContain('data-scan-click="print-brief"');
+  });
+});

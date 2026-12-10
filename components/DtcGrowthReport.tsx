@@ -1286,10 +1286,11 @@ export function DtcGrowthReport({ report, scan, companyName }: { report: ReportJ
   const wordmark = brand.wordmark || 'RISE DTC';
 
   // Per-slot CTA attribution. Appends UTMs without breaking a booking URL that already
-  // carries a query string.
+  // carries a query string. Stamps the exact company_slug so HubSpot attributes bookings per scan.
+  const utmCampaign = encodeURIComponent(scan.company_slug || 'growth-scan');
   const ctaUrl = (slot: string) =>
     bookingUrl + (bookingUrl.includes('?') ? '&' : '?') +
-    'utm_source=scan&utm_medium=cta&utm_campaign=growth-scan&utm_content=' + slot;
+    'utm_source=scan&utm_medium=cta&utm_campaign=' + utmCampaign + '&utm_content=' + encodeURIComponent(slot);
 
   // Approved new-contract rows use the dossier; legacy and held rows retain their existing path.
   const qualityHeld = !d.preserved_public_report && !!d.quality && (d.quality.version !== 'rise-quality-2026-09-30' || d.quality.approved !== true);

@@ -6,7 +6,7 @@
 // stores), food and beverage (RISE ICP 10-07), Mama Coco (page credits WEBITMD), Gobi Heat (page
 // contradicts its own starting spend), and pages with no published numbers.
 
-export type Vertical = 'beauty' | 'apparel' | 'accessories' | 'home';
+export type Vertical = 'beauty' | 'apparel' | 'accessories' | 'home' | 'general';
 
 export interface RiseCase {
   slug: string;
@@ -97,13 +97,16 @@ const BY_VERTICAL: Record<Vertical, string[]> = {
   apparel: ['juv-activewear', 'dickies', 'vienne-milano'],
   accessories: ['black-and-bloom', 'piper-and-skye', 'tenth-street-hats'],
   home: ['leuchtturm-gruppe', 'granite-gold', 'blazing-bull-grills'],
+  // Cross-category scaling fallback (approved non-excluded RISE cases) so supplements,
+  // wellness, pets, fitness, and eyewear brands do not default to Dickies workwear.
+  general: ['leuchtturm-gruppe', 'black-and-bloom', 'granite-gold'],
 };
 
 // Word stems read from the store's own category words. Order matters: a lash or skincare store is
-// beauty before anything else; apparel is RISE's first ICP and the fallback.
+// beauty before anything else; unmatched categories get cross-category scaling proof ('general').
 const RULES: Array<[Vertical, RegExp]> = [
   ['beauty', /lash|\bskin(?!ny)|cosmetic|makeup|make-up|beauty|serum|hair|nail|fragrance|perfume|\blip|\bbrow|\bspf|moistur|cleanser|mascara/],
-  ['accessories', /jewel|earring|necklace|bracelet|\brings?\b|handbag|\bbags?\b|purse|wallet|\bwatch(es)?\b|sunglass|\bhats?\b|\bcaps?\b/],
+  ['accessories', /jewel|earring|necklace|bracelet|\brings?\b|handbag|\bbags?\b|purse|wallet|\bwatch(es)?\b|sunglass|eyewear|\bhats?\b|\bcaps?\b/],
   ['home', /\bhome|kitchen|cookware|grill|candle|\bbed|sofa|furniture|cleaning|cleaner|decor|notebook|stationery|\bpens?\b|garden|\bpets?\b|towel|\brugs?\b|\blamps?\b/],
   ['apparel', /shirt|\btees?\b|dress|apparel|wear|legging|\bsocks?\b|\bjeans?\b|denim|hoodie|lingerie|swim|\bbras?\b|jacket|\bpants\b|shorts\b|clothing/],
 ];
@@ -111,7 +114,7 @@ const RULES: Array<[Vertical, RegExp]> = [
 export function caseVertical(words: string[]): Vertical {
   const hay = words.filter(Boolean).join(' ').toLowerCase();
   for (const [v, rx] of RULES) if (rx.test(hay)) return v;
-  return 'apparel';
+  return 'general';
 }
 
 export function casesFor(words: string[]): RiseCase[] {
