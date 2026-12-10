@@ -3,16 +3,24 @@ import {motion, useReducedMotion} from 'framer-motion';
 import {ArrowUpRight} from 'lucide-react';
 import {asset} from '../../dev/scan-walkthrough/journey/model';
 
-type CaseKey = 'kyle' | 'mattan' | 'davorin';
+type CaseKey = 'kyle' | 'mattan' | 'davorin' | 'jonathan';
 
 /** Picks the closest verified client result for the prospect's vertical so the lead proof card matches their business model. */
 export function pickLeadCase(context?: string): CaseKey {
  const c = (context || '').toLowerCase();
  if (!c.trim()) return 'kyle';
+ if (/\b(seo|geo|aio|organic search|search marketing|search engine|link building|content marketing|content agency|inbound|demand gen)\b/.test(c)) return 'jonathan';
  if (/\b(influencer|creator|ugc|talent|tiktok|youtube|brand studio|creative|design studio|video|production|pr |public relations)\b/.test(c)) return 'davorin';
- if (/\b(dtc|d2c|ecommerce|e-commerce|shopify|paid media|meta ads|google ads|ppc|performance|cro|klaviyo|retention|saas|software|dev |ai |revops|seo|lead gen|outbound|b2b marketing|growth agency|digital agency)\b/.test(c)) return 'mattan';
+ if (/\b(dtc|d2c|ecommerce|e-commerce|shopify|paid media|meta ads|google ads|ppc|performance|cro|klaviyo|retention|saas|software|dev |ai |revops|lead gen|outbound|b2b marketing|growth agency|digital agency)\b/.test(c)) return 'mattan';
  return 'kyle';
 }
+
+const SUPPORT_FOR: Record<CaseKey, [CaseKey, CaseKey]> = {
+ kyle: ['mattan', 'davorin'],
+ mattan: ['jonathan', 'davorin'],
+ davorin: ['mattan', 'jonathan'],
+ jonathan: ['mattan', 'davorin'],
+};
 
 /** Existing case evidence, with one lead result and quieter supporting results. `niche` adds each client's niche to the role (studio layout). */
 export function StudioResults({niche = false, prospectContext}: {niche?: boolean; prospectContext?: string} = {}) {
@@ -35,6 +43,15 @@ export function StudioResults({niche = false, prospectContext}: {niche?: boolean
    href: 'https://inboundonsteroids.com/case/kyle-hunt/',
    linkText: 'See Kyle’s case study',
    clickId: 'action-case-kyle',
+  },
+  jonathan: {
+   name: 'Jonathan Kiekbusch',
+   role: niche ? 'Founder, SwishDM · eCommerce SEO & GEO agency' : 'Founder, SwishDM',
+   img: asset('/content-system/jonathan-portrait.jpg'),
+   leadMetric: <><strong>~$20k<motion.i aria-hidden="true" initial={reduced ? false : {scaleX:0}} whileInView={{scaleX:1}} viewport={{once:true,amount:.6}} transition={{duration:.9,ease:[.16,1,.3,1]}}/></strong><span>/mo</span></>,
+   supportMetric: <>~$20k<span>/mo</span></>,
+   leadContext: 'in qualified pipeline from 3 calls booked in month 1. We run his LinkedIn content, AI-search audits and outreach.',
+   supportText: 'In qualified pipeline from 3 calls booked in month 1. We run his LinkedIn content, AI-search audits and outreach.',
   },
   mattan: {
    name: 'Mattan Danino',
@@ -59,7 +76,7 @@ export function StudioResults({niche = false, prospectContext}: {niche?: boolean
   },
  };
  const lead = cases[leadKey];
- const supportKeys = (['kyle', 'mattan', 'davorin'] as CaseKey[]).filter(k => k !== leadKey);
+ const supportKeys = SUPPORT_FOR[leadKey];
  return <section className="studio-results" aria-labelledby="studio-results-title">
   <header><span className="sp-eyebrow">Founders we run this for</span><h2 id="studio-results-title">What the first<br/>months looked like.</h2></header>
   <article className="studio-result-lead" data-lead-case={leadKey}>

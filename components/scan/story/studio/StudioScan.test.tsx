@@ -171,6 +171,8 @@ describe('studio conversion & mobile-first upgrades (2026-12-10)', () => {
  });
 
  it('selects niche-matched lead case study dynamically', () => {
+  expect(pickLeadCase('Managing Director & Head of SEO - Kensho Media')).toBe('jonathan');
+  expect(pickLeadCase('Founder · GEO & AI Search Agency')).toBe('jonathan');
   expect(pickLeadCase('Founder @ Creator Talent & Influencer Agency')).toBe('davorin');
   expect(pickLeadCase('CEO · Shopify Paid Media & CRO Agency')).toBe('mattan');
   expect(pickLeadCase('Founder · B2B SaaS Growth Platform')).toBe('mattan');
