@@ -12,8 +12,8 @@ import {companyOf, firstOf, firstSentence, resourceAddress, resourceNoun, slugif
 
 type Skill = {name: string; title: string; when: string; body: string; tryIt: string};
 export function Waves() { return <svg viewBox="0 0 300 145" preserveAspectRatio="none" aria-hidden="true">{Array.from({length: 36}, (_, j) => <path key={j} d={`M-10 ${121 - j * 1.3} C32 ${160 - j * 2.4} 68 ${78 + j * 1.4} 100 ${96 - j * 1.4} S152 ${-46 + j * 2.5} 179 ${35 + j * .9} S233 ${160 - j * 4} 309 ${35 + j * 2.2}`} fill="none" stroke="currentColor" strokeWidth=".95"/>)}</svg>; }
-/** A skill's "when" line as a short note: "Use when the user wants X" reads as "Wants X". */
-const skillNote = (when: string) => { const s = firstSentence(when.replace(/^use (this )?when (the user |someone |a user |you )?/i, '')); const t = s.length > 110 ? s.split(/,\s/)[0] : s; return t ? t[0].toUpperCase() + t.slice(1) : ''; };
+/** A skill's "when" line as a short complete sentence: never chop mid-list on a comma. */
+const skillNote = (when: string) => { const s = firstSentence(when.replace(/^use (this )?when (the user |someone |a user |you )?/i, '')); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 
 /** The lead magnet: what it does for each side, then a preview on the client's own resources page in their brand. */
 export function LeadMagnet({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {

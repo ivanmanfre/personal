@@ -130,7 +130,13 @@ describe('studio data helpers', () => {
   expect(bookingLabel('Add a booking link labelled Book a free review.')).toBe('Book a free review');
   expect(bookingLabel('Add a booking link.')).toBe('Book a call');
   expect(bannerLines('Rewrite the banner text to: Brand films · For founders · Book a call.')).toEqual(['Brand films', 'For founders', 'Book a call']);
+  expect(bannerLines('Your banner says $10M -> $20M+ and your About says $10M -> $20M. Use the same figure in both and replace Old Tagline with: Advisory for B2B growth.')).toEqual(['Advisory for B2B growth']);
   expect(bannerLines(undefined)).toEqual([]);
+ });
+ it('studio-port.css restores flex column + padding on .sx-slide>.brand-slide and avoids shrinking site wordmarks', () => {
+  const css = readFileSync('components/scan/story/studio/studio-port.css', 'utf8');
+  expect(css).toMatch(/\.sx-slide>\.brand-slide\{[^}]*display:flex[^}]*flex-direction:column[^}]*padding:/);
+  expect(css).toMatch(/\.sx-site-mark \.brand-mark-lockup\{max-width:none\}/);
  });
  it('hasBuyerReport', () => {
   expect(hasBuyerReport(load(rich).fixture)).toBe(true);

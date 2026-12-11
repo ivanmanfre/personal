@@ -1,9 +1,44 @@
 /* What the data-driven port adds on top of the kit sheets (studio-scan.css): the scan's own brand art in the kit's frames,
    and the thin-scan fallbacks. Scoped to html.st like the rest. */
 
-/* Brand slides (BrandSlide) and the stored cover inside the kit's frames. */
+/* Brand slides (BrandSlide) and the stored cover inside the kit's frames.
+   Restore flex column layout + container-scaled padding/type because StudioScan mounts BrandSlide
+   inside .sx-slide without .journey-deck (which previously owned those rules). */
 html.st .sx-slide{position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:1/1.25;background:var(--sx-dark,#151515)}
-html.st .sx-slide>.brand-slide{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}
+html.st .sx-slide>.brand-slide{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;box-sizing:border-box;display:flex;flex-direction:column;padding:6.2cqw 6.8cqw 5.2cqw}
+html.st .sx-slide>.brand-slide>header{display:flex;align-items:center;justify-content:space-between;gap:3cqw;font-size:clamp(9px,2.7cqw,13px);letter-spacing:.04em;opacity:.92;flex-shrink:0}
+html.st .sx-slide>.brand-slide>header .brand-mark{height:clamp(14px,5cqw,22px)!important;width:auto;border-radius:4px}
+html.st .sx-slide>.brand-slide>header .brand-mark-lockup{gap:2cqw;max-width:74%}
+html.st .sx-slide>.brand-slide>header .brand-wordmark{font-size:clamp(11px,3.6cqw,16px);line-height:1.1}
+html.st .sx-slide>.brand-slide .brand-slide-copy{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding-top:2.8cqw}
+html.st .sx-slide>.brand-slide.brand-slide-hook .brand-slide-copy{justify-content:flex-start;padding-top:6.5cqw}
+html.st .sx-slide>.brand-slide .brand-slide-rule{width:9cqw;height:.9cqw;margin-bottom:3.4cqw}
+html.st .sx-slide>.brand-slide h3{font-size:6.4cqw;line-height:1.08;letter-spacing:-.025em;margin:0 0 3cqw;max-width:100%}
+html.st .sx-slide>.brand-slide.brand-slide-hook h3{font-size:7.6cqw;line-height:1.06;max-width:100%}
+html.st .sx-slide>.brand-slide.is-dense h3{font-size:5.4cqw;margin-bottom:2.2cqw}
+html.st .sx-slide>.brand-slide .brand-slide-body{font-size:3.6cqw;line-height:1.42;max-width:100%}
+html.st .sx-slide>.brand-slide.brand-slide-hook .brand-slide-body{font-size:4cqw;line-height:1.4;max-width:92%}
+html.st .sx-slide>.brand-slide.no-points .brand-slide-body{font-size:4.1cqw;line-height:1.45;max-width:100%;padding-left:3.4cqw;border-left-width:.9cqw}
+html.st .sx-slide>.brand-slide.brand-slide-hook.no-points .brand-slide-body{padding-left:0;border-left:0}
+html.st .sx-slide>.brand-slide.is-dense .brand-slide-body{font-size:3.15cqw;line-height:1.36}
+html.st .sx-slide>.brand-slide ol.brand-slide-points{margin-top:3.2cqw}
+html.st .sx-slide>.brand-slide ol.brand-slide-points>li{font-size:3.2cqw;line-height:1.32;gap:2.4cqw}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-tiles{gap:2.2cqw}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-tiles>li{padding:3cqw;border-radius:2.4cqw;gap:1.4cqw}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-tiles>li>b{font-size:4.6cqw;padding:0}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-timeline{gap:1.4cqw}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-timeline::before{display:none}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-timeline>li{padding:.7cqw 0;background:none;align-items:center}
+html.st .sx-slide>.brand-slide ol.brand-slide-points.is-timeline>li>b{width:6.2cqw;height:6.2cqw;padding:0;display:grid;place-items:center;font-size:2.6cqw;box-shadow:none}
+html.st .sx-slide>.brand-slide .brand-slide-ghost{right:2cqw;bottom:-1.5cqw;font-size:32cqw;-webkit-text-stroke-width:.32cqw;opacity:.2}
+html.st .sx-slide>.brand-slide .brand-slide-keyword{margin-top:3cqw}
+html.st .sx-slide>.brand-slide .brand-slide-keyword small{font-size:2.5cqw}
+html.st .sx-slide>.brand-slide .brand-slide-keyword b{font-size:11cqw}
+html.st .sx-slide>.brand-slide>footer{margin-top:auto;padding-top:2.4cqw;font-size:4.2cqw;flex-shrink:0}
+html.st .sx-slide>.brand-slide .brand-slide-pill{font-size:2.8cqw;padding:1.7cqw 3.2cqw}
+html.st .sx-slide>.brand-slide .brand-slide-steps{gap:1.2cqw}
+html.st .sx-slide>.brand-slide .brand-slide-steps i{width:3.2cqw;height:.7cqw}
+html.st .sx-slide>.brand-slide .brand-slide-steps i:first-child{width:5.4cqw}
 html.st .bp-strip>.sx-slide{flex:0 0 100%;scroll-snap-align:start}
 html.st .sx-cover{display:block;width:100%;height:100%;object-fit:cover;background:var(--sx-dark,#151515)}
 html.st .sx-cover-drawn{overflow:hidden}
@@ -29,11 +64,14 @@ html.st .sx-lm .lm-waves{color:var(--sx-accent,#b8402c)}
 html.st .sx-lm .lm-hero h3{font-family:var(--sx-brand-font),StudioDisplay,system-ui!important;max-width:16ch}
 html.st .sx-site-mark{display:inline-flex;align-items:center;min-height:22px;margin-right:auto}
 html.st .sx-site-mark .brand-mark{max-width:140px;object-fit:contain}
-html.st .sx-site-mark .brand-wordmark{font:700 16px/1 var(--sx-brand-font),system-ui;color:#16181a}
+html.st .sx-site-mark .brand-mark-lockup{max-width:none}
+html.st .sx-site-mark .brand-wordmark{font:700 16px/1 var(--sx-brand-font),system-ui;color:#16181a;max-width:none}
 html.st .sx-lm-preview{padding:0 0 18px;color:#16181a}
 
 /* Profile: a scan with no stored banner gets a plain brand band; proposed Featured text reads as text. */
 html.st .sx-banner-blank{width:100%;aspect-ratio:4/1;background:linear-gradient(120deg,var(--sx-dark,#24211d),var(--sx-accent,#6b5a48))}
+html.st .kp-banner-edit{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+html.st .kp-banner-edit strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(12px,1.25vw,17px);line-height:1.18}
 html.st .kp p.sx-featured{font-size:13px;line-height:1.45}
 html.st .sx-act-art{aspect-ratio:1/1}
 html.st .sx-act-text{margin:0;padding:12%;font:600 7cqw/1.25 var(--sx-brand-font),system-ui;background:var(--sx-light,#f3efe6);color:var(--sx-dark,#16181a);height:100%}

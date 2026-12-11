@@ -53,9 +53,11 @@ export function FeedPost({fixture, kind, draft, inGallery = false, full = false,
  const role = (fixture.founder.headline || '').split(/\s[|·•]\s/)[0].trim() || fixture.founder.company || '';
  // in the feed, "see more" opens the post full size; inside the full-size view the whole text is already open
  const more = (e: React.MouseEvent) => { if (onOpen) { e.preventDefault(); onOpen(); } };
+ // text-only posts show a real LinkedIn-length preview (first 3 paragraphs) so they balance next to media cards
+ const previewCount = draft.key === 'text' ? 3 : 1;
  return <article className="bp-post" id={inGallery ? 'bp-post-' + ['carousel', 'text', 'magnet'].indexOf(draft.key) : undefined}>
   <div className="bp-person">{avatar ? <img src={avatar} alt=""/> : <span className="sx-av">{fixture.founder.name[0]}</span>}<div><b>{fixture.founder.name}</b>{role && <small>{role}</small>}<small>Draft · <Globe2 size={11}/></small></div>{onOpen && <button type="button" className="bp-zoom-open" data-scan-click="action-post-expand" onClick={onOpen} aria-label="Open this post full size"><Maximize2 size={14}/><span>Expand</span></button>}</div>
-  <div className="bp-body"><p>{copy[0]}</p>{copy.length > 1 && (full ? copy.slice(1).map((p, i) => <p key={i}>{p}</p>) : <details><summary onClick={more}>…see more</summary>{copy.slice(1).map((p, i) => <p key={i}>{p}</p>)}</details>)}</div>
+  <div className="bp-body">{copy.slice(0, full ? copy.length : previewCount).map((p, i) => <p key={i}>{p}</p>)}{!full && copy.length > previewCount && <details><summary onClick={more}>…see more</summary>{copy.slice(previewCount).map((p, i) => <p key={i}>{p}</p>)}</details>}</div>
   {draft.key === 'carousel' ? <Carousel/> : draft.key === 'magnet' ? <div className="sx-post-cover"><LmCover fixture={fixture} kind={kind}/></div> : null}
   {draft.key === 'magnet' && <a className="bc-case-link" href="#resource">Open the {resourceNoun(plan)} ↓</a>}
   <div className="bp-social" aria-hidden="true">{([[ThumbsUp, 'Like'], [MessageCircle, 'Comment'], [Repeat2, 'Repost'], [Send, 'Send']] as const).map(([Icon, s]) => <span key={s}><Icon size={14}/>{s}</span>)}</div>

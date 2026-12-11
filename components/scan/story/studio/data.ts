@@ -37,8 +37,12 @@ export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-'
 export const unTag = (s: string) => s.replace(/^\s*[^:\n]{1,40}:\s+/, '').trim();
 /** The first sentence of a longer text, for one-line notes. */
 export const firstSentence = (s: string) => (s.split(/(?<=[.?!])\s+(?=[A-Z])/)[0] || '').trim();
-/** Text after a "Rewrite it to:" style lead-in. */
-export const afterColon = (s: string) => s.replace(/^[^:]{0,60}:\s*/, '').trim();
+/** Text after a "Rewrite it to:" or "... replace X with:" style lead-in. Handles long editorial preambles before the colon. */
+export const afterColon = (s: string) => {
+ const dir = s.match(/.*?\b(?:to|with|reads|say|titled|as)\s*:\s*(.+)$/is);
+ if (dir) return dir[1].trim();
+ return s.replace(/^[^:]{0,120}:\s*/, '').trim();
+};
 /** Notes written for an internal reader ("Illustrative example: ...") never print as is. */
 export const clean = (s?: string) => (s || '').replace(/^\s*(illustrative|example|internal)( example)?\s*[:\-]\s*/i, '').trim();
 
