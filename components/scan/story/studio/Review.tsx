@@ -67,7 +67,7 @@ function SourceLink({url, children}: {url?: string; children: React.ReactNode}) 
 
 type Person = NonNullable<JourneyFixture['outsideBuyers']>['people'][number];
 /** One of the posts we read, the way LinkedIn shows it: the post, its reactions, and the people under it who fit. */
-function PostMock({people, total, posts}: {people: Person[]; total: number; posts: number}) {
+export function PostMock({people, total, posts}: {people: Person[]; total: number; posts: number}) {
  const counts = people.reduce((m: Record<string, number>, p) => { m[p.postUrl] = (m[p.postUrl] || 0) + 1; return m; }, {});
  const url = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
  const hits = people.filter(p => p.postUrl === url), first = hits[0], shown = hits.slice(0, 4);
