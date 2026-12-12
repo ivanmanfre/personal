@@ -75,6 +75,7 @@ const PublishedBlueprint = lazy(() => import('./components/PublishedBlueprint'))
 const VideoViewer = lazy(() => import('./components/VideoViewer'));
 const Walkthrough = lazy(() => import('./components/Walkthrough'));
 const ScanReportPage = lazy(() => import('./components/ScanReportPage'));
+const SinceScanPage = lazy(() => import('./components/scan/story/studio/SinceScanPage'));
 const ScanGradePage = lazy(() => import('./components/ScanGradePage'));
 const ClientBoardPage = lazy(() => import('./components/ClientBoardPage'));
 const LandingPage = lazy(() => import('./components/LandingPage'));
@@ -97,8 +98,8 @@ function App() {
   const isDashboard = isDashboardV1Path && !isDashboardV2;
   const isViewer = location.pathname.startsWith('/v/');
   const isWalkthrough = location.pathname.startsWith('/walkthrough');
-  // /scan/<slug>/team/ is the partner view of the same report.
-  const isScanReport = /^\/scan\/[^/]+(\/team)?\/?$/.test(location.pathname);
+  // /scan/<slug>/team/ is the partner view of the same report; /scan/<slug>/since/ is the second page.
+  const isScanReport = /^\/scan\/[^/]+(\/team|\/since)?\/?$/.test(location.pathname);
   // Client content board — full-screen, token-gated, no site chrome. /client/<slug>/classic is
   // the same board, kept for live slugs whose /client/<slug>/ now serves board-app/.
   const isClientBoard = /^\/client\/[^/]+(\/classic)?\/?$/.test(location.pathname);
@@ -207,6 +208,8 @@ function App() {
           <Route path="/scan/grade" element={<ScanGradePage />} />
           <Route path="/scan/grade/*" element={<ScanGradePage />} />
           <Route path="/scan/:slug" element={<ScanReportPage />} />
+          {/* Second page (what changed since the scan). Its own page: it never records a scan open. */}
+          <Route path="/scan/:slug/since" element={<SinceScanPage />} />
           {/* GitHub Pages serves the prerendered scan at a trailing-slash URL (and 301s the
               bare URL to it), so the router must match the trailing slash too — without this,
               hydration finds no route and falls through to the marketing home. */}
