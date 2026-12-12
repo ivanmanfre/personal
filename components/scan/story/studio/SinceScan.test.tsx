@@ -25,7 +25,7 @@ describe('SinceScan, ready asset with own and market people', () => {
 
  it('shows the eyebrow, the plural H1 with the scan date, and the intro with the account count', () => {
   expect(t).toContain('Since your scan');
-  expect(host.querySelector('h1')?.textContent).toBe('9 new buyers since 20 Nov.');
+  expect(host.querySelector('h1')?.textContent).toBe('9 new people who fit your buyers since 20 Nov.');
   expect(t).toContain('We built your scan on 20 Nov. Since then we kept reading the same places: your posts and the same 2 accounts in your market. These are the new people who fit your buyers.');
  });
  it('shows the buyer definition from the scan', () => {
@@ -74,6 +74,8 @@ describe('SinceScan, ready asset with own and market people', () => {
  });
  it('has the read line with the read date, posts and people', () => {
   expect(t).toContain('Read on 12 Dec: 12 posts, 214 people.');
+  expect(t).not.toContain('newest posts');
+  expect(t).not.toContain('did not finish');
  });
  it('closes with one plain line and the booking link tagged since', () => {
   const close = host.querySelector('.sp-close')!;
@@ -110,16 +112,36 @@ describe('SinceScan, one section only', () => {
   expect(host.querySelector('#own')).toBeTruthy();
   expect(host.querySelector('#market')).toBeNull();
   expect(text(host)).not.toContain('On posts in your market');
+  expect(host.querySelectorAll('h2')).toHaveLength(1);
+  expect(text(host)).toContain('your posts and the same 2 accounts in your market');
   expect(rows(host, 'own')).toHaveLength(4);
-  expect(host.querySelector('h1')?.textContent).toBe('4 new buyers since 20 Nov.');
+  expect(host.querySelector('h1')?.textContent).toBe('4 new people who fit your buyers since 20 Nov.');
  });
  it('market only hides the own section', () => {
   const host = dom(as(marketOnly));
   expect(host.querySelector('#market')).toBeTruthy();
   expect(host.querySelector('#own')).toBeNull();
   expect(text(host)).not.toContain('On your posts');
+  expect(host.querySelectorAll('h2')).toHaveLength(1);
   expect(rows(host, 'market')).toHaveLength(3);
-  expect(host.querySelector('h1')?.textContent).toBe('3 new buyers since 20 Nov.');
+  expect(host.querySelector('h1')?.textContent).toBe('3 new people who fit your buyers since 20 Nov.');
+ });
+});
+
+describe('SinceScan, partial reads', () => {
+ it('says how many own posts were read when more were found', () => {
+  const t = text(dom(as(ownOnly)));
+  expect(t).toContain('Read on 12 Dec: 3 posts, 214 people. We read your 3 newest posts with reactions, of 6 since the scan.');
+  expect(t).not.toContain('did not finish');
+ });
+ it('says the read did not finish when it is partial and the post count does not explain it', () => {
+  const t = text(dom(as(marketOnly)));
+  expect(t).toContain('Some of the read did not finish, so this list may be short.');
+  expect(t).not.toContain('newest posts');
+ });
+ it('adds nothing when the read is complete', () => {
+  const a = JSON.parse(JSON.stringify(ready)) as SecondResource;
+  expect(text(dom(a))).toMatch(/Read on 12 Dec: 12 posts, 214 people\.\s*(If you|$)/);
  });
 });
 
@@ -132,9 +154,9 @@ describe('SinceScan, singular wording', () => {
   a.counts = {own_new: 1, market_new: 0, total_new: 1};
   return a;
  };
- it('says 1 new buyer, 1 account, 1 post and 1 person', () => {
+ it('says 1 new person, 1 account, 1 post and 1 person', () => {
   const host = dom(one()), t = text(host);
-  expect(host.querySelector('h1')?.textContent).toBe('1 new buyer since 20 Nov.');
+  expect(host.querySelector('h1')?.textContent).toBe('1 new person who fits your buyers since 20 Nov.');
   expect(t).toContain('the same account in your market');
   expect(t).toContain('Read on 12 Dec: 1 post, 1 person.');
   expect(t).toContain('1 person under this post fits your buyers');

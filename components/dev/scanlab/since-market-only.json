@@ -34,11 +34,11 @@
  },
  "read": {
   "read_at": "2026-12-12T09:30:00Z",
-  "own_posts_found": 4,
+  "own_posts_found": 0,
   "own_posts_read": 0,
   "market_posts_read": 9,
   "engagers_read": 214,
-  "partial": false,
+  "partial": true,
   "cost_usd": 0.31
  },
  "own": {

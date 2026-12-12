@@ -85,6 +85,9 @@ function SinceBody({asset}: {asset: SecondResource}) {
  const {prospect, scan, read, own, market, counts, slug} = asset;
  const total = counts.total_new, builtOn = when(scan.built_at), readOn = when(read.read_at);
  const accounts = (market.accounts?.length || scan.competitors?.length || 0);
+ const readNote = read.own_posts_found > read.own_posts_read
+  ? `We read your ${read.own_posts_read} newest posts with reactions, of ${read.own_posts_found} since the scan.`
+  : read.partial ? 'Some of the read did not finish, so this list may be short.' : '';
  const places = accounts === 0 ? 'your posts' : accounts === 1 ? 'your posts and the same account in your market' : `your posts and the same ${accounts} accounts in your market`;
  return <main className="scan-journey scan-studio" id="top">
   <div className="journey-topbar"><a href="#top" className="journey-wordmark" aria-label="InboundOnSteroids">inbound<b>on</b>steroids</a><a className="studio-topbar-cta" href={bookUrl(slug, 'since')} target="_blank" rel="noreferrer" data-scan-click="book-since-header">Book a call</a></div>
@@ -93,14 +96,14 @@ function SinceBody({asset}: {asset: SecondResource}) {
     <div className="rv-intro"><div className="rv-hero-copy">
      <div className="rv-byline">{prospect.avatar_url && <img src={prospect.avatar_url} alt=""/>}<span>Prepared for {prospect.name}{prospect.company ? ` · ${prospect.company}` : ''}</span></div>
      <small className="rv-eyebrow">Since your scan</small>
-     <h1>{plural(total, 'new buyer', 'new buyers')} since <span className="swipe">{builtOn}.</span></h1>
+     <h1>{total === 1 ? '1 new person who fits your buyers' : `${total} new people who fit your buyers`} since <span className="swipe">{builtOn}.</span></h1>
      <p>We built your scan on {builtOn}. Since then we kept reading the same places: {places}. These are the new people who fit your buyers.</p>
      {scan.buyer_definition && <small className="rv-li-more">{scan.buyer_definition}</small>}
     </div></div>
    </section>
    {own.people.length > 0 && <OpenChapter id="own" title="On your posts"><People people={own.people} own posts={read.own_posts_read}/></OpenChapter>}
    {market.people.length > 0 && <OpenChapter id="market" title="On posts in your market"><People people={market.people} own={false} posts={read.market_posts_read}/></OpenChapter>}
-   <section className="rv-buyers" data-scan-section="read"><p className="rv-li-more">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'person', 'people')}.</p></section>
+   <section className="rv-buyers" data-scan-section="read"><p className="rv-li-more">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'person', 'people')}.{readNote ? ` ${readNote}` : ''}</p></section>
    <section className="sp-close" data-scan-section="close">
     <img src={publicAsset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
     <div><p>{SINCE_CLOSE}</p>
