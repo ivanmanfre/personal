@@ -48,7 +48,7 @@ const asEngager = (p: SecondPerson): CompetitorEngager => ({
 } as CompetitorEngager);
 
 function Source({url, children}: {url?: string; children: React.ReactNode}) {
- return url ? <a href={url} target="_blank" rel="noreferrer">{children} <ArrowUpRight size={13}/></a> : <span>{children}</span>;
+ return url ? <a href={url} target="_blank" rel="noreferrer">{children}</a> : <span>{children}</span>;
 }
 
 function People({people, own, posts}: {people: SecondPerson[]; own: boolean; posts: number}) {
@@ -100,7 +100,7 @@ function SinceBody({asset}: {asset: SecondResource}) {
    </section>
    {own.people.length > 0 && <OpenChapter id="own" title="On your posts"><People people={own.people} own posts={read.own_posts_read}/></OpenChapter>}
    {market.people.length > 0 && <OpenChapter id="market" title="On posts in your market"><People people={market.people} own={false} posts={read.market_posts_read}/></OpenChapter>}
-   <p className="rv-li-more" data-scan-section="read">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'person', 'people')}.</p>
+   <section className="rv-buyers" data-scan-section="read"><p className="rv-li-more">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'person', 'people')}.</p></section>
    <section className="sp-close" data-scan-section="close">
     <img src={publicAsset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
     <div><p>{SINCE_CLOSE}</p>
