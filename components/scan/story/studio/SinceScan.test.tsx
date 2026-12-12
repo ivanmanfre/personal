@@ -3,7 +3,7 @@ import React from 'react';
 import {describe, it, expect} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
-import {SinceScan, type SecondResource} from './SinceScan';
+import {SinceScan, plainName, tidyExcerpt, type SecondResource} from './SinceScan';
 import ready from '../../../dev/scanlab/since-ready.json';
 import ownOnly from '../../../dev/scanlab/since-own-only.json';
 import marketOnly from '../../../dev/scanlab/since-market-only.json';
@@ -208,5 +208,26 @@ describe('the since page', () => {
   expect(since).toBeGreaterThan(-1);
   expect(since).toBeLessThan(catchAll);
   expect(app).toContain('path="/scan/:slug" element={<ScanReportPage />}');
+ });
+});
+
+describe('SinceScan display tidying', () => {
+ it('prints a plain name when the stored name carries emoji', () => {
+  expect(plainName('Pat Prospect \u2B50\uFE0F\u2B50\uFE0F')).toBe('Pat Prospect');
+  expect(plainName('\u{1F4DE} Dana Buyer')).toBe('Dana Buyer');
+  expect(plainName('Zo\u00EB O\u2019Neil')).toBe('Zo\u00EB O\u2019Neil');
+ });
+ it('ends a cut excerpt on a whole word and leaves a short or finished one alone', () => {
+  const cut = 'Most freight quotes die in the inbox and nobody on the team notices until the quarter closes and the pipeline review starts, which is far too la';
+  expect(cut.length).toBeGreaterThanOrEqual(138);
+  expect(tidyExcerpt(cut)).toBe('Most freight quotes die in the inbox and nobody on the team notices until the quarter closes and the pipeline review starts, which is far too...');
+  expect(tidyExcerpt('A short post.')).toBe('A short post.');
+ });
+ it('shows the plain name in the byline of a rendered page', () => {
+  const a = JSON.parse(JSON.stringify(ready)) as SecondResource;
+  a.prospect.name = 'Pat Prospect \u2B50\uFE0F';
+  const html = renderToStaticMarkup(<SinceScan asset={a}/>);
+  expect(html).toContain('Prepared for Pat Prospect');
+  expect(html).not.toContain('\u2B50');
  });
 });

@@ -36,6 +36,21 @@ export type SecondResource = {
  lead: {where: 'own' | 'market'; index: number} | null;
 };
 
+/** A LinkedIn display name can carry emoji and symbols. The page prints the plain name. */
+export const plainName = (name: string) => (name || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim() || (name || '').trim();
+/** A stored excerpt is cut at a fixed length. A cut one ends on a whole word and three dots. */
+export const tidyExcerpt = (text: string) => {
+ const t = (text || '').trim();
+ if (t.length < 138 || /[.!?"')\]]$/.test(t)) return t;
+ const cut = t.slice(0, t.lastIndexOf(' ') > 80 ? t.lastIndexOf(' ') : t.length).replace(/[,;:\s]+$/, '');
+ return cut + '...';
+};
+const tidyPerson = (p: SecondPerson): SecondPerson => ({...p, name: plainName(p.name), post_author: plainName(p.post_author), post_excerpt: tidyExcerpt(p.post_excerpt)});
+/** Display copy of the asset: plain names and whole-word excerpts. Counts and facts are untouched. */
+export const tidyAsset = (a: SecondResource): SecondResource => ({
+ ...a, prospect: {...a.prospect, name: plainName(a.prospect.name)},
+ own: {...a.own, people: a.own.people.map(tidyPerson)}, market: {...a.market, people: a.market.people.map(tidyPerson)},
+});
 const plural = (n: number, one: string, many: string) => (n === 1 ? `${n} ${one}` : `${n} ${many}`);
 const SINCE_CLOSE = 'If you want to go through who to message first, pick a time.';
 /** The elements the studio reveals on scroll (same list as the studio hero's observer). */
@@ -82,7 +97,7 @@ function SinceBody({asset}: {asset: SecondResource}) {
   document.querySelectorAll('.story-plan ' + REVEAL.split(',').join(',.story-plan ')).forEach(el => observer.observe(el));
   return () => observer.disconnect();
  }, []);
- const {prospect, scan, read, own, market, counts, slug} = asset;
+ const {prospect, scan, read, own, market, counts, slug} = tidyAsset(asset);
  const total = counts.total_new, builtOn = when(scan.built_at), readOn = when(read.read_at);
  const accounts = (market.accounts?.length || scan.competitors?.length || 0);
  const readNote = read.own_posts_found > read.own_posts_read
