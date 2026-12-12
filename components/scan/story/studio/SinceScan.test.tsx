@@ -47,7 +47,7 @@ describe('SinceScan, ready asset with own and market people', () => {
   expect(market.textContent).toContain('3 people under this post fit your buyers');
   expect(market.getAttribute('aria-label')).toBe('LinkedIn post by Rival One');
  });
- it('every person row has the judge reason, a post link, a name, a headline and Commented or Liked', () => {
+ it('every person row has the judge reason, a post link, a name, a headline and Commented or Reacted', () => {
   const all = [...rows(host, 'own'), ...rows(host, 'market')];
   expect(all).toHaveLength(9);
   const people = [...(ready.own.people), ...(ready.market.people)];
@@ -55,7 +55,7 @@ describe('SinceScan, ready asset with own and market people', () => {
    const p = people[i];
    expect(li.textContent).toContain(p.reason);
    expect(li.textContent).toContain(p.name);
-   expect(li.textContent).toMatch(p.engaged === 'commented' ? /Commented on/ : /Liked/);
+   expect(li.textContent).toMatch(p.engaged === 'commented' ? /Commented on/ : /Reacted to/);
    const post = Array.from(li.querySelectorAll('a')).find(a => a.getAttribute('href') === p.post_url);
    expect(post, p.name).toBeTruthy();
   });
@@ -73,7 +73,7 @@ describe('SinceScan, ready asset with own and market people', () => {
   expect(rows(host, 'own')[0].textContent).toContain('your post');
  });
  it('has the read line with the read date, posts and people', () => {
-  expect(t).toContain('Read on 12 Dec: 12 posts, 214 people.');
+  expect(t).toContain('Read on 12 Dec: 12 posts, 214 reactions and comments.');
   expect(t).not.toContain('newest posts');
   expect(t).not.toContain('did not finish');
  });
@@ -131,7 +131,7 @@ describe('SinceScan, one section only', () => {
 describe('SinceScan, partial reads', () => {
  it('says how many own posts were read when more were found', () => {
   const t = text(dom(as(ownOnly)));
-  expect(t).toContain('Read on 12 Dec: 3 posts, 214 people. We read your 3 newest posts with reactions, of 6 since the scan.');
+  expect(t).toContain('Read on 12 Dec: 3 posts, 214 reactions and comments. We read your 3 newest posts with reactions.');
   expect(t).not.toContain('did not finish');
  });
  it('says the read did not finish when it is partial and the post count does not explain it', () => {
@@ -141,7 +141,7 @@ describe('SinceScan, partial reads', () => {
  });
  it('adds nothing when the read is complete', () => {
   const a = JSON.parse(JSON.stringify(ready)) as SecondResource;
-  expect(text(dom(a))).toMatch(/Read on 12 Dec: 12 posts, 214 people\.\s*(If you|$)/);
+  expect(text(dom(a))).toMatch(/Read on 12 Dec: 12 posts, 214 reactions and comments\.\s*(If you|$)/);
  });
 });
 
@@ -158,7 +158,7 @@ describe('SinceScan, singular wording', () => {
   const host = dom(one()), t = text(host);
   expect(host.querySelector('h1')?.textContent).toBe('1 new person who fits your buyers since 20 Nov.');
   expect(t).toContain('the same account in your market');
-  expect(t).toContain('Read on 12 Dec: 1 post, 1 person.');
+  expect(t).toContain('Read on 12 Dec: 1 post, 1 reaction or comment.');
   expect(t).toContain('1 person under this post fits your buyers');
  });
 });

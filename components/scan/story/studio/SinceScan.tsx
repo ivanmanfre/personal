@@ -68,13 +68,13 @@ function Source({url, children}: {url?: string; children: React.ReactNode}) {
 
 function People({people, own, posts}: {people: SecondPerson[]; own: boolean; posts: number}) {
  return <>
-  <PostMock people={people.map(asEngager)} total={people.length} posts={posts}/>
+  <PostMock people={people.map(asEngager)} total={people.length} posts={posts} likedLabel="Reacted"/>
   <details className="rv-all" open>
    <summary>{plural(people.length, 'person', 'people')} and the posts they engaged with</summary>
    <ul>{people.map(p => <li key={(p.profile_url || p.name) + p.post_url}>
     <Source url={p.profile_url}>{p.name}</Source>
     {p.headline && <small>{shortHead(p.headline)}</small>}
-    <small>{p.engaged === 'liked' ? 'Liked' : 'Commented on'} {own ? 'your post' : `a ${publication(p.post_author)} post`}{when(p.engaged_at) ? ` · ${when(p.engaged_at)}` : ''}</small>
+    <small>{p.engaged === 'liked' ? 'Reacted to' : 'Commented on'} {own ? 'your post' : `a ${publication(p.post_author)} post`}{when(p.engaged_at) ? ` · ${when(p.engaged_at)}` : ''}</small>
     {p.reason && <small>{p.reason}</small>}
     <Source url={p.post_url}>See the post</Source>
    </li>)}</ul>
@@ -101,7 +101,7 @@ function SinceBody({asset}: {asset: SecondResource}) {
  const total = counts.total_new, builtOn = when(scan.built_at), readOn = when(read.read_at);
  const accounts = (market.accounts?.length || scan.competitors?.length || 0);
  const readNote = read.own_posts_found > read.own_posts_read
-  ? `We read your ${read.own_posts_read} newest posts with reactions, of ${read.own_posts_found} since the scan.`
+  ? `We read your ${read.own_posts_read} newest posts with reactions.`
   : read.partial ? 'Some of the read did not finish, so this list may be short.' : '';
  const places = accounts === 0 ? 'your posts' : accounts === 1 ? 'your posts and the same account in your market' : `your posts and the same ${accounts} accounts in your market`;
  return <main className="scan-journey scan-studio" id="top">
@@ -118,7 +118,7 @@ function SinceBody({asset}: {asset: SecondResource}) {
    </section>
    {own.people.length > 0 && <OpenChapter id="own" title="On your posts"><People people={own.people} own posts={read.own_posts_read}/></OpenChapter>}
    {market.people.length > 0 && <OpenChapter id="market" title="On posts in your market"><People people={market.people} own={false} posts={read.market_posts_read}/></OpenChapter>}
-   <section className="rv-buyers" data-scan-section="read"><p className="rv-li-more">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'person', 'people')}.{readNote ? ` ${readNote}` : ''}</p></section>
+   <section className="rv-buyers" data-scan-section="read"><p className="rv-li-more">Read on {readOn}: {plural(read.own_posts_read + read.market_posts_read, 'post', 'posts')}, {plural(read.engagers_read, 'reaction or comment', 'reactions and comments')}.{readNote ? ` ${readNote}` : ''}</p></section>
    <section className="sp-close" data-scan-section="close">
     <img src={publicAsset('/ivan-portrait-800.webp')} alt="Iván Manfredi" loading="lazy" decoding="async"/>
     <div><p>{SINCE_CLOSE}</p>

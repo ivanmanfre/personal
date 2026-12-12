@@ -67,7 +67,7 @@ function SourceLink({url, children}: {url?: string; children: React.ReactNode}) 
 
 type Person = NonNullable<JourneyFixture['outsideBuyers']>['people'][number];
 /** One of the posts we read, the way LinkedIn shows it: the post, its reactions, and the people under it who fit. */
-export function PostMock({people, total, posts}: {people: Person[]; total: number; posts: number}) {
+export function PostMock({people, total, posts, likedLabel = 'Liked'}: {people: Person[]; total: number; posts: number; likedLabel?: string}) {
  const counts = people.reduce((m: Record<string, number>, p) => { m[p.postUrl] = (m[p.postUrl] || 0) + 1; return m; }, {});
  const url = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
  const hits = people.filter(p => p.postUrl === url), first = hits[0], shown = hits.slice(0, 4);
@@ -78,7 +78,7 @@ export function PostMock({people, total, posts}: {people: Person[]; total: numbe
   {first.postExcerpt && <p>{first.postExcerpt}</p>}
   <div className="rv-li-reacts"><span className="rv-li-stack" aria-hidden="true">{shown.slice(0, 3).map(p => <i key={p.name}>{initials(p.name)}</i>)}</span>{shown.length > 1 ? `${shown[0].name.split(' ')[0]}, ${shown[1].name.split(' ')[0]} and others` : `${shown[0].name.split(' ')[0]} and others`}</div>
   <div className="rv-li-fit"><b>{hits.length === 1 ? '1 person under this post fits your buyers' : `${hits.length} people under this post fit your buyers`}</b>
-   <ul>{shown.map((p, i) => <li key={p.profileUrl || p.name} style={{'--i': i} as React.CSSProperties}><span className="rv-av">{initials(p.name)}</span><div><b>{p.name}</b><small>{shortHead(p.headline)}</small></div><em>{p.engaged === 'commented' ? 'Commented' : 'Liked'}</em></li>)}</ul>
+   <ul>{shown.map((p, i) => <li key={p.profileUrl || p.name} style={{'--i': i} as React.CSSProperties}><span className="rv-av">{initials(p.name)}</span><div><b>{p.name}</b><small>{shortHead(p.headline)}</small></div><em>{p.engaged === 'commented' ? 'Commented' : likedLabel}</em></li>)}</ul>
    {hits.length > shown.length && <small className="rv-li-more">+ {hits.length - shown.length} more on this post, {total} across all {posts} posts</small>}
   </div>
  </article>;
