@@ -119,7 +119,11 @@ jobs:
           git clone --depth 1 "https://x-access-token:${MIRROR_PUSH_TOKEN}@github.com/ivanmanfre/inboundonsteroids-site.git" /tmp/product-site
           # A scan may publish while this build prerenders. Keep those new routes
           # and their hashed assets; a stale build must not delete a live DM link.
-          rsync -a --exclude CNAME dist/ /tmp/product-site/scan/
+          # Exclude large marketing MP4s that are not used by scan reports, then prune
+          # unreferenced orphaned Vite chunks in scan/assets/ to prevent unbounded bloat.
+          rsync -a --exclude CNAME --exclude 'content-system-ad.mp4' --exclude 'the-desk.mp4' dist/ /tmp/product-site/scan/
+          rm -f /tmp/product-site/scan/content-system/content-system-ad.mp4 /tmp/product-site/scan/film/the-desk.mp4
+          python3 scripts/prune-scan-assets.py /tmp/product-site/scan
           # Scan reports reference /content-system/*.webp and /ivan-portrait-400.webp by
           # root-absolute path; mirror them to the product-site root so they resolve on
           # inboundonsteroids.com (they 404 when only /scan/ is synced).
@@ -185,7 +189,8 @@ jobs:
           MIRROR_PUSH_TOKEN: ${{ secrets.MIRROR_PUSH_TOKEN }}
         run: |
           git clone --depth 1 "https://x-access-token:${MIRROR_PUSH_TOKEN}@github.com/ivanmanfre/inboundonsteroids-site.git" /tmp/product-site-client
-          rsync -a --delete --exclude CNAME dist/ /tmp/product-site-client/client/
+          rsync -a --delete --exclude CNAME --exclude 'content-system-ad.mp4' --exclude 'the-desk.mp4' dist/ /tmp/product-site-client/client/
+          rm -f /tmp/product-site-client/client/content-system/content-system-ad.mp4 /tmp/product-site-client/client/film/the-desk.mp4
           cd /tmp/product-site-client
           git add client/
           if git diff --cached --quiet; then echo "client mirror unchanged"; exit 0; fi
@@ -325,6 +330,9 @@ jobs:
             --exclude 'content-system-walkthrough.md' --exclude 'cases' --exclude 'film' \
             --exclude 'ivan-*' --exclude 'scan-studio' --exclude 'profile.jpg' --exclude 'og-scorecard.png' --exclude 'callbrief-*' \
             dist/ /tmp/rise-site/scan/
+          # Prune unreferenced old hashed chunks while keeping assets referenced by
+          # any live HTML/JS/CSS under scan/ (including concurrently published scans).
+          python3 scripts/prune-scan-assets.py /tmp/rise-site/scan
           # Bare /scan/ would serve the SPA shell (Ivan-branded default OG) on Rise's
           # white-label domain, so replace it with a redirect to Rise's resources home.
           printf '%s\n' '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>RISE DTC</title></head><body><script>location.replace("/")</script></body></html>' > /tmp/rise-site/scan/index.html

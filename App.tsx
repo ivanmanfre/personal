@@ -2,26 +2,27 @@ import React, { lazy, Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import StorePage from './components/StorePage';
-import ProductDetail from './components/ProductDetail';
-import AssessmentPage from './components/AssessmentPage';
-import AssessmentWelcomePage from './components/AssessmentWelcomePage';
-import AssessmentIntakePage from './components/AssessmentIntakePage';
-import ConversationalIntake from './components/ConversationalIntake';
-import ScorecardPage from './components/ScorecardPage';
-import ScorecardResultViewerPage from './components/ScorecardResultViewerPage';
-import RoadmapPage from './components/RoadmapPage';
-import CaseStudyOwnEngine from './components/CaseStudyOwnEngine';
-import PodcastPage from './components/PodcastPage';
-import StartPage from './components/StartPage';
-import LeadMagnetSystemPage from './components/LeadMagnetSystemPage';
-import CallIntelligencePage from './components/CallIntelligencePage';
-import ContentSystemPage from './components/ContentSystemPage';
-import FractionalPage from './components/FractionalPage';
-import WorkPage from './components/WorkPage';
-import AuditPage from './components/AuditPage';
 import ScrollToTop from './components/ScrollToTop';
 import { trackPageview } from './lib/pageviewTracker';
+
+const StorePage = lazy(() => import('./components/StorePage'));
+const ProductDetail = lazy(() => import('./components/ProductDetail'));
+const AssessmentPage = lazy(() => import('./components/AssessmentPage'));
+const AssessmentWelcomePage = lazy(() => import('./components/AssessmentWelcomePage'));
+const AssessmentIntakePage = lazy(() => import('./components/AssessmentIntakePage'));
+const ConversationalIntake = lazy(() => import('./components/ConversationalIntake'));
+const ScorecardPage = lazy(() => import('./components/ScorecardPage'));
+const ScorecardResultViewerPage = lazy(() => import('./components/ScorecardResultViewerPage'));
+const RoadmapPage = lazy(() => import('./components/RoadmapPage'));
+const CaseStudyOwnEngine = lazy(() => import('./components/CaseStudyOwnEngine'));
+const PodcastPage = lazy(() => import('./components/PodcastPage'));
+const StartPage = lazy(() => import('./components/StartPage'));
+const LeadMagnetSystemPage = lazy(() => import('./components/LeadMagnetSystemPage'));
+const CallIntelligencePage = lazy(() => import('./components/CallIntelligencePage'));
+const ContentSystemPage = lazy(() => import('./components/ContentSystemPage'));
+const FractionalPage = lazy(() => import('./components/FractionalPage'));
+const WorkPage = lazy(() => import('./components/WorkPage'));
+const AuditPage = lazy(() => import('./components/AuditPage'));
 
 // View Transitions API wrapper - smooth cross-fade between routes on supported browsers.
 // Falls back to instant navigation on browsers without document.startViewTransition.
@@ -271,29 +272,31 @@ function App() {
       {!isIntake && <Navbar />}
 
       <main id="main" className="relative z-10 flex flex-col overflow-hidden">
-        <Routes>
-          <Route path="/diagnostic" element={<Navigate to="/start" replace />} />
-          <Route path="/assessment" element={<AssessmentPage />} />
-          <Route path="/assessment/welcome" element={<AssessmentWelcomePage />} />
-          <Route path="/assessment/intake" element={<ConversationalIntake />} />
-          <Route path="/assessment/intake-form" element={<AssessmentIntakePage />} />
-          <Route path="/fractional/intake" element={<ConversationalIntake />} />
-          <Route path="/lead-magnet-system" element={<LeadMagnetSystemPage />} />
-          <Route path="/content-system" element={<ContentSystemPage />} />
-          <Route path="/fractional" element={<FractionalPage />} />
-          <Route path="/call-intelligence" element={<CallIntelligencePage />} />
-          <Route path="/work" element={<WorkPage />} />
-          <Route path="/start" element={<StartPage />} />
-          <Route path="/scorecard" element={<ScorecardPage />} />
-          <Route path="/scorecard/result/:id" element={<ScorecardResultViewerPage />} />
-          <Route path="/scorecard/roadmap/:slug" element={<RoadmapPage />} />
-          <Route path="/audit" element={<AuditPage />} />
-          <Route path="/case-studies/own-content-engine" element={<CaseStudyOwnEngine />} />
-          <Route path="/podcast" element={<PodcastPage />} />
-          <Route path="/store" element={<StorePage />} />
-          <Route path="/store/:slug" element={<ProductDetail />} />
-          <Route path="/dev/linkedin-feed" element={<Suspense fallback={<div className="min-h-screen" style={{ backgroundColor: 'var(--color-paper)' }} />}><LinkedInFeedMockupPreview /></Suspense>} />
-        </Routes>
+        <Suspense fallback={<div className="min-h-screen bg-paper" />}>
+          <Routes>
+            <Route path="/diagnostic" element={<Navigate to="/start" replace />} />
+            <Route path="/assessment" element={<AssessmentPage />} />
+            <Route path="/assessment/welcome" element={<AssessmentWelcomePage />} />
+            <Route path="/assessment/intake" element={<ConversationalIntake />} />
+            <Route path="/assessment/intake-form" element={<AssessmentIntakePage />} />
+            <Route path="/fractional/intake" element={<ConversationalIntake />} />
+            <Route path="/lead-magnet-system" element={<LeadMagnetSystemPage />} />
+            <Route path="/content-system" element={<ContentSystemPage />} />
+            <Route path="/fractional" element={<FractionalPage />} />
+            <Route path="/call-intelligence" element={<CallIntelligencePage />} />
+            <Route path="/work" element={<WorkPage />} />
+            <Route path="/start" element={<StartPage />} />
+            <Route path="/scorecard" element={<ScorecardPage />} />
+            <Route path="/scorecard/result/:id" element={<ScorecardResultViewerPage />} />
+            <Route path="/scorecard/roadmap/:slug" element={<RoadmapPage />} />
+            <Route path="/audit" element={<AuditPage />} />
+            <Route path="/case-studies/own-content-engine" element={<CaseStudyOwnEngine />} />
+            <Route path="/podcast" element={<PodcastPage />} />
+            <Route path="/store" element={<StorePage />} />
+            <Route path="/store/:slug" element={<ProductDetail />} />
+            <Route path="/dev/linkedin-feed" element={<LinkedInFeedMockupPreview />} />
+          </Routes>
+        </Suspense>
       </main>
 
       {!isIntake && <Footer />}

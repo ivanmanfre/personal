@@ -25,8 +25,6 @@ function mapWf(row: any): WorkflowStat {
   };
 }
 
-const DASHBOARD_HASH = import.meta.env.VITE_DASHBOARD_HASH || '';
-
 export function useWorkflowStats() {
   const [workflows, setWorkflows] = useState<WorkflowStat[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,7 +90,6 @@ export function useWorkflowStats() {
     try {
       const { data, error } = await supabase.functions.invoke('n8n-toggle', {
         body: { workflowId, action },
-        headers: { 'x-dashboard-auth': DASHBOARD_HASH },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

@@ -227,9 +227,15 @@ const BlueprintEditor: React.FC = () => {
     setPublishStep('publishing');
     setPublishError(null);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Sign in required to publish blueprint');
       const res = await fetch('https://bjbvqvzbzczjbatgmccb.supabase.co/functions/v1/blueprint-publish', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ blueprint_id: row.id, allow_test: row.kind === 'test' }),
       });
       const j = await res.json();
@@ -250,9 +256,15 @@ const BlueprintEditor: React.FC = () => {
     setPublishStep('sending');
     setPublishError(null);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Sign in required to send blueprint email');
       const res = await fetch('https://bjbvqvzbzczjbatgmccb.supabase.co/functions/v1/blueprint-send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({
           blueprint_id: row.id,
           to: emailEdits.to,

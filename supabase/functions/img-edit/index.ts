@@ -1,23 +1,17 @@
 // supabase/functions/img-edit/index.ts
 // DEPLOY WITH: supabase functions deploy img-edit --no-verify-jwt --project-ref bjbvqvzbzczjbatgmccb
 // (browser-called; platform JWT gate 401s without CORS → "Failed to send a request".
-//  Auth handled in-function: per-IP rate limit + SSRF allowlist.)
+//  Auth handled in-function: verified Supabase Auth admin JWT + origin allowlist + per-IP rate limit + SSRF allowlist.)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { getClientIp } from "../_shared/security.ts";
+import {
+  adminJson,
+  handleAdminPreflightOrOriginCheck,
+  requireAdminAuth,
+} from "../_shared/adminAuth.ts";
 
 const RATE_PER_MIN = 20; // per-IP; each edit is a paid generation (fal/Gemini)
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type, authorization, apikey",
-  "Access-Control-Max-Age": "86400",
-  "Content-Type": "application/json",
-};
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: CORS });
-}
 
 const FAL_INPAINT_MODEL = "fal-ai/flux-lora-fill"; // verify slug at fal.ai/models
 const GEMINI_MODEL = "gemini-3.1-flash-image-preview";
@@ -51,26 +45,36 @@ function opToPrompt(op: string, prompt?: string): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  const pre = handleAdminPreflightOrOriginCheck(req);
+  if (pre) return pre;
+
+  const origin = req.headers.get("origin");
+  if (req.method !== "POST") return adminJson({ error: "POST only" }, 405, origin);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return adminJson({ error: "missing supabase env" }, 500, origin);
+
+  const supa = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const auth = await requireAdminAuth(req, supa);
+  if (!auth.ok) return adminJson({ error: auth.error }, auth.status, origin);
 
   let body: { image_url?: string; op?: string; mask_url?: string; prompt?: string; whole_image?: boolean; draft_id?: string };
-  try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  try { body = await req.json(); } catch { return adminJson({ error: "bad json" }, 400, origin); }
   const { image_url, op = "refine", mask_url, prompt, whole_image, draft_id } = body;
-  if (!image_url || !draft_id) return json({ error: "image_url and draft_id required" }, 400);
+  if (!image_url || !draft_id) return adminJson({ error: "image_url and draft_id required" }, 400, origin);
   const badImg = assertAllowedUrl(image_url, "image_url");
-  if (badImg) return json({ error: badImg }, 400);
-  if (mask_url) { const badMask = assertAllowedUrl(mask_url, "mask_url"); if (badMask) return json({ error: badMask }, 400); }
-  if (typeof prompt === "string" && prompt.length > 2000) return json({ error: "prompt too long" }, 400);
+  if (badImg) return adminJson({ error: badImg }, 400, origin);
+  if (mask_url) { const badMask = assertAllowedUrl(mask_url, "mask_url"); if (badMask) return adminJson({ error: badMask }, 400, origin); }
+  if (typeof prompt === "string" && prompt.length > 2000) return adminJson({ error: "prompt too long" }, 400, origin);
 
   // per-IP rate limit (fixed 60s window) to cap cost-abuse of a paid endpoint
   try {
-    const rl = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const bucket = Math.floor(Date.now() / 60000);
-    const { data: allowed } = await rl.rpc("bump_edge_rate", {
+    const { data: allowed } = await supa.rpc("bump_edge_rate", {
       p_bucket: bucket, p_ip: getClientIp(req), p_fn: "img-edit", p_limit: RATE_PER_MIN,
     });
-    if (allowed === false) return json({ error: "rate limit exceeded, slow down" }, 429);
+    if (allowed === false) return adminJson({ error: "rate limit exceeded, slow down" }, 429, origin);
   } catch { /* fail-open: never let the limiter break a legit edit */ }
 
   const useGemini = whole_image === true || !mask_url;
@@ -80,7 +84,7 @@ Deno.serve(async (req) => {
 
     if (useGemini) {
       const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-      if (!GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY not configured" }, 503);
+      if (!GEMINI_API_KEY) return adminJson({ error: "GEMINI_API_KEY not configured" }, 503, origin);
       const { b64, mime } = await fetchAsBase64(image_url);
       const gRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
@@ -95,25 +99,25 @@ Deno.serve(async (req) => {
           }),
         },
       );
-      if (!gRes.ok) return json({ error: `gemini ${gRes.status}`, detail: (await gRes.text()).slice(0, 500) }, 502);
+      if (!gRes.ok) return adminJson({ error: `gemini ${gRes.status}`, detail: (await gRes.text()).slice(0, 500) }, 502, origin);
       const g = await gRes.json();
       // Gemini REST returns camelCase `inlineData` in responses (request takes snake_case) — accept both.
       const part = g?.candidates?.[0]?.content?.parts?.find((p: any) => p?.inline_data?.data || p?.inlineData?.data);
       const b64data: string | undefined = part?.inline_data?.data ?? part?.inlineData?.data;
-      if (!b64data) return json({ error: "gemini returned no image", raw: g }, 502);
+      if (!b64data) return adminJson({ error: "gemini returned no image", raw: g }, 502, origin);
       resultBytes = Uint8Array.from(atob(b64data), (c) => c.charCodeAt(0));
     } else {
       const FAL_KEY = Deno.env.get("FAL_KEY");
-      if (!FAL_KEY) return json({ error: "FAL_KEY not configured" }, 503);
+      if (!FAL_KEY) return adminJson({ error: "FAL_KEY not configured" }, 503, origin);
       const falRes = await fetch(`https://fal.run/${FAL_INPAINT_MODEL}`, {
         method: "POST",
         headers: { "Authorization": `Key ${FAL_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({ image_url, mask_url, prompt: opToPrompt(op, prompt) }),
       });
-      if (!falRes.ok) return json({ error: `fal ${falRes.status}`, detail: (await falRes.text()).slice(0, 500) }, 502);
+      if (!falRes.ok) return adminJson({ error: `fal ${falRes.status}`, detail: (await falRes.text()).slice(0, 500) }, 502, origin);
       const out = await falRes.json();
       const url: string | undefined = out?.images?.[0]?.url ?? out?.image?.url;
-      if (!url) return json({ error: "fal returned no image", raw: out }, 502);
+      if (!url) return adminJson({ error: "fal returned no image", raw: out }, 502, origin);
       const rb = await fetch(url);
       resultBytes = new Uint8Array(await rb.arrayBuffer());
     }
@@ -124,13 +128,12 @@ Deno.serve(async (req) => {
     const contentType = isJpeg ? "image/jpeg" : "image/png";
 
     // upload PREVIEW (not committed) to post-stills
-    const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const path = `${draft_id}/_edit_preview/${Date.now()}.${ext}`;
     const up = await supa.storage.from("post-stills").upload(path, resultBytes, { upsert: true, contentType });
-    if (up.error) return json({ error: `upload ${up.error.message}` }, 500);
+    if (up.error) return adminJson({ error: `upload ${up.error.message}` }, 500, origin);
     const { data: pub } = supa.storage.from("post-stills").getPublicUrl(path);
-    return json({ result_url: pub.publicUrl });
+    return adminJson({ result_url: pub.publicUrl }, 200, origin);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    return adminJson({ error: String(e) }, 500, origin);
   }
 });

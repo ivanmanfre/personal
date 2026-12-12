@@ -47,8 +47,9 @@ export default defineConfig({
       injectManifest: {
         // network-first for Supabase REST so notifications reflect fresh data
         // (we do this in the SW handler too, but keep precaching minimal here).
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globIgnores: ['audit/**', 'proposal/**', 'share/**', 'cases/**'],
+        maximumFileSizeToCacheInBytes: 1 * 1024 * 1024,
       },
       devOptions: {
         enabled: false, // dev mode skips SW; enable manually if testing push

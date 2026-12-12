@@ -4,62 +4,50 @@
 // 3. Best-effort writes embedding via OpenAI (skipped if OPENAI_API_KEY not in vault)
 // 4. Returns the public URL + a pre-drafted buyer email (Ivan reviews + sends manually)
 //
-// Auth model: Origin allowlist (dashboard-only). No JWT/session required because the
-// dashboard is password-gated at app level (matches the existing pattern).
+// Auth model: verified Supabase Auth admin JWT (or service-role / INTERNAL_FN_SECRET)
+// plus strict Origin allowlist.
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  adminJson,
+  handleAdminPreflightOrOriginCheck,
+  requireAdminAuth,
+} from "../_shared/adminAuth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-
-const ALLOWED_ORIGINS = new Set([
-  "https://ivanmanfredi.com",
-  "https://www.ivanmanfredi.com",
-  "http://localhost:5173",
-  "http://localhost:3000",
-]);
-
-const CORS = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://ivanmanfredi.com",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, content-type",
-  "Access-Control-Max-Age": "86400",
-});
-
-function jsonResponse(body: unknown, status = 200, origin: string | null = null) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json", ...CORS(origin) },
-  });
-}
 
 function escapeHtml(s: string): string {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 Deno.serve(async (req) => {
+  const pre = handleAdminPreflightOrOriginCheck(req);
+  if (pre) return pre;
+
   const origin = req.headers.get("origin");
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS(origin) });
-  if (!origin || !ALLOWED_ORIGINS.has(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, origin);
-  if (req.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, origin);
+  if (req.method !== "POST") return adminJson({ error: "method_not_allowed" }, 405, origin);
+
+  const auth = await requireAdminAuth(req, supabase);
+  if (!auth.ok) return adminJson({ error: auth.error }, auth.status, origin);
 
   let body: any;
-  try { body = await req.json(); } catch { return jsonResponse({ error: "invalid_json" }, 400, origin); }
+  try { body = await req.json(); } catch { return adminJson({ error: "invalid_json" }, 400, origin); }
   const blueprintId = String(body.blueprint_id || "").trim();
-  if (!blueprintId) return jsonResponse({ error: "missing blueprint_id" }, 400, origin);
+  if (!blueprintId) return adminJson({ error: "missing blueprint_id" }, 400, origin);
 
   // Bootstrap: pulls blueprint + buyer + secrets in one call
   const { data: bootstrap, error: bootErr } = await supabase.rpc("bootstrap_blueprint_publish", { p_blueprint_id: blueprintId });
-  if (bootErr || !bootstrap) return jsonResponse({ error: "bootstrap_failed", detail: bootErr?.message }, 500, origin);
+  if (bootErr || !bootstrap) return adminJson({ error: "bootstrap_failed", detail: bootErr?.message }, 500, origin);
 
   const bp = (bootstrap as any).blueprint;
   const paid = (bootstrap as any).paid;
   const secrets = (bootstrap as any).secrets;
 
   if (bp.kind === "test" && body.allow_test !== true) {
-    return jsonResponse({ error: "cannot_publish_test", hint: "Pass {allow_test: true} to publish a test session anyway." }, 400, origin);
+    return adminJson({ error: "cannot_publish_test", hint: "Pass {allow_test: true} to publish a test session anyway." }, 400, origin);
   }
 
   // Reuse existing token or generate new one
@@ -67,7 +55,7 @@ Deno.serve(async (req) => {
   if (!shareToken) {
     const { data: tokenData } = await supabase.rpc("gen_blueprint_share_token");
     shareToken = String(tokenData || "");
-    if (!shareToken) return jsonResponse({ error: "token_gen_failed" }, 500, origin);
+    if (!shareToken) return adminJson({ error: "token_gen_failed" }, 500, origin);
   }
 
   // Best-effort embedding (skipped if no OpenAI key)
@@ -107,13 +95,10 @@ Deno.serve(async (req) => {
       published_at: new Date().toISOString(),
     })
     .eq("id", blueprintId);
-  if (updErr) return jsonResponse({ error: "publish_update_failed", detail: updErr.message }, 500, origin);
+  if (updErr) return adminJson({ error: "publish_update_failed", detail: updErr.message }, 500, origin);
 
   const publicUrl = `https://ivanmanfredi.com/blueprint/${shareToken}`;
   const sections = (bp.json_sections || {}) as any;
-  const company = String(sections?.reflective_summary?.match?.(/at \*\*([^*]+)\*\*/)?.[1] || "")
-    || String(paid?.name || "").split(" ")[0]
-    || "your firm";
   const buyerName = String(paid?.name || "").split(" ")[0] || null;
 
   // Pre-drafted buyer email (Ivan edits before sending)
@@ -151,7 +136,7 @@ ${sections?.reflective_tldr ? `<blockquote style="border-left:2px solid #2A8F65;
 <p style="margin-top:32px;padding-top:14px;border-top:1px solid rgba(0,0,0,0.08);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#6B6861">AI content systems for agencies · ivanmanfredi.com</p>
 </body></html>`;
 
-  return jsonResponse({
+  return adminJson({
     ok: true,
     blueprint_id: blueprintId,
     share_token: shareToken,

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '../../lib/supabase';
 
 // Canonical LM verticals — source of truth is outreach_campaigns.vertical_slug.
 const LM_VERTICALS: { slug: string; label: string }[] = [
@@ -249,9 +250,16 @@ export default function LmIdeasPanel({ contentType, focusCandidateId }: { conten
     if (angleBusy) return;
     setAngleBusy(c.id);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Sign in required to generate angles');
       const res = await fetch(ANGLES_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ANON_KEY },
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: ANON_KEY,
+          Authorization: 'Bearer ' + accessToken,
+        },
         body: JSON.stringify({ candidate_id: c.id, ...(custom ? { custom } : {}) }),
       });
       if (!res.ok) throw new Error('angles ' + res.status);
