@@ -9,6 +9,14 @@ type Skill = {name: string; title: string; when: string; body: string; tryIt: st
 const skillFile = (s: Skill) => `---\nname: ${s.name}\ndescription: ${s.when.replace(/\n/g, ' ')}\n---\n\n# ${s.title}\n\n${s.body.trim()}\n`;
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'claude-skills';
 
+export function downloadSkills(brand: string, title: string, skills: Skill[]) {
+    const root = slugify(brand) + '-' + slugify(title);
+    const readme = `# ${title}\n\nBy ${brand}. ${skills.length} Claude skills.\n\nClaude Code: copy each folder into ~/.claude/skills/ (for example \`cp -R ${root}/* ~/.claude/skills/\`).\nClaude.ai: Settings > Capabilities > Skills, upload each folder as a zip.\n\n${skills.map(k => `- ${k.title}: ${k.when}`).join('\n')}\n`;
+    const bytes = zip([{path: `${root}/README.md`, text: readme}, ...skills.map((k,i) => ({path: `${root}/${/^[a-z0-9][a-z0-9-]{0,63}$/.test(k.name) ? k.name : 'skill-'+(i+1)}/SKILL.md`, text: skillFile(k) + `\n## Try it\n${k.tryIt}\n`}))]);
+    const url = URL.createObjectURL(new Blob([bytes], {type: 'application/zip'}));
+    const a = document.createElement('a'); a.href = url; a.download = `${root}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
 /** SKILL.md read as a page: its "## " headings become section titles, the "# " title line (already shown) and bold markers drop. */
 function SkillBody({body}: {body: string}) {
   const blocks = body.replace(/\*\*/g, '').replace(/^#\s[^\n]*\n?/, '').split(/^##\s+/m).map(b => b.trim()).filter(Boolean);
@@ -32,13 +40,7 @@ export function SkillKit() {
   async function copy(what: 'skill' | 'prompt') {
     try { await navigator.clipboard.writeText(what === 'skill' ? skillFile(s) : s.tryIt); setCopied(what); setError(false); } catch { setError(true); }
   }
-  function download() {
-    const root = slugify(r.title);
-    const readme = `# ${r.title}\n\nBy ${plan.brand}. ${skills.length} Claude skills.\n\nClaude Code: copy each folder into ~/.claude/skills/ (for example \`cp -R ${root}/* ~/.claude/skills/\`).\nClaude.ai: Settings > Capabilities > Skills, upload each folder as a zip.\n\n${skills.map(k => `- ${k.title}: ${k.when}`).join('\n')}\n`;
-    const bytes = zip([{path: `${root}/README.md`, text: readme}, ...skills.map(k => ({path: `${root}/${k.name}/SKILL.md`, text: skillFile(k)}))]);
-    const url = URL.createObjectURL(new Blob([bytes], {type: 'application/zip'}));
-    const a = document.createElement('a'); a.href = url; a.download = `${root}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  function download() { downloadSkills(plan.brand, r.title, skills); }
   if (!s) return null;
   const checks = checksOf(s.body);
   return <article className="brand-resource skill-kit" aria-label="Lead magnet sample" style={{ '--res-dark': p.dark, '--res-light': p.light, '--res-accent': p.accent, '--res-accent-ink': p.accentInk, '--res-mark': p.textOnLight, '--res-mark-dark': p.textOnDark, '--res-font': brandFont(r.brand.font) } as React.CSSProperties}>

@@ -6,33 +6,47 @@ import type {StoryKind} from '../../../dev/scan-walkthrough/journey/connectedMod
 import {useStory} from '../context';
 import {BrandSlide} from '../BrandSlide';
 import {StudioBrain} from '../StudioBrain';
+import {IllustratedCover, canIllustrate} from './SampleArt';
 import {LmCover} from './Review';
 import {resourceNoun} from './data';
 
 /** The carousel's slides side by side: swipe, drag or use the arrows. Each slide eases in as it reaches the middle. */
-function Carousel() {
+function Carousel({reader = false, initial = 0}: {reader?: boolean; initial?: number}) {
+ const dialog = useRef<HTMLDialogElement>(null);
+ const [open, setOpen] = useState(false);
  const plan = useStory(), slides = plan.slides || [];
  const strip = useRef<HTMLDivElement>(null), [page, setPage] = useState(0), drag = useRef<{x: number; left: number} | null>(null);
  useEffect(() => {
   const el = strip.current; if (!el) return; let raf = 0;
+  if (initial) el.scrollLeft = initial * el.clientWidth;
   const paint = () => { raf = 0; const w = el.clientWidth || 1; [...el.children].forEach((c, i) => { const d = (i * w - el.scrollLeft) / w; (c as HTMLElement).style.setProperty('--d', d.toFixed(3)); (c as HTMLElement).style.setProperty('--ad', Math.min(1, Math.abs(d)).toFixed(3)); }); setPage(Math.round(el.scrollLeft / w)); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(paint); };
   el.addEventListener('scroll', kick, {passive: true}); paint();
   return () => { el.removeEventListener('scroll', kick); cancelAnimationFrame(raf); };
- }, []);
+ }, [initial]);
  function go(i: number) { const el = strip.current; if (el) el.scrollTo({left: Math.max(0, Math.min(i, slides.length - 1)) * el.clientWidth, behavior: 'smooth'}); }
  // a mouse can drag the strip like a finger
  const down = (e: React.PointerEvent) => { if (e.pointerType !== 'mouse' || !strip.current) return; drag.current = {x: e.clientX, left: strip.current.scrollLeft}; strip.current.classList.add('is-drag'); };
  const move = (e: React.PointerEvent) => { if (drag.current && strip.current) strip.current.scrollLeft = drag.current.left - (e.clientX - drag.current.x); };
  const up = () => { const el = strip.current; if (!drag.current || !el) return; drag.current = null; el.classList.remove('is-drag'); go(Math.round(el.scrollLeft / el.clientWidth)); };
- return <div className="bp-carousel">
+ return <><div className="bp-carousel">
   <div className="bp-strip" ref={strip} tabIndex={0} aria-label={`Carousel, ${slides.length} slides`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onKeyDown={e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(page + (e.key === 'ArrowRight' ? 1 : -1)); } }}>
-   {slides.map((sl, i) => <div key={i} className="bp-slide sx-slide" aria-label={`Slide ${i + 1} of ${slides.length}: ${sl.title}`}><BrandSlide index={i}/></div>)}
+   {slides.map((sl, i) => <div key={i} className="bp-slide sx-slide" aria-label={`Slide ${i + 1} of ${slides.length}: ${sl.title}`}>{i === 0 && canIllustrate(sl) ? <IllustratedCover/> : <BrandSlide index={i}/>}</div>)}
   </div>
-  <button type="button" className="bp-cnav bp-cprev" aria-label="Previous slide" data-scan-click="action-carousel-prev" disabled={!page} onClick={() => go(page - 1)}><ArrowLeft size={16}/></button>
-  <button type="button" className="bp-cnav bp-cnext" aria-label="Next slide" data-scan-click="action-carousel-next" disabled={page === slides.length - 1} onClick={() => go(page + 1)}><ArrowRight size={16}/></button>
-  <div className="bp-cdots" aria-hidden="true">{slides.map((_, i) => <i key={i} className={i === page ? 'on' : ''}/>)}</div>
- </div>;
+  <div className="mb-controls">
+   <button type="button" aria-label="Previous slide" data-scan-click="action-carousel-prev" disabled={!page} onClick={() => go(page - 1)}><ArrowLeft size={17}/></button>
+   <div className="mb-track">{slides.map((_, i) => <button key={i} type="button" aria-label={`Slide ${i+1}`} aria-current={page===i} onClick={()=>go(i)}/>)}</div>
+   <button type="button" aria-label="Next slide" data-scan-click="action-carousel-next" disabled={page === slides.length - 1} onClick={() => go(page + 1)}><ArrowRight size={17}/></button>
+  </div>
+ </div>
+ {!reader && <>
+  <button className="mb-enlarge" type="button" onClick={()=>{dialog.current?.showModal();setOpen(true);}} data-scan-click="action-post-expand"><Maximize2 size={15}/>Read full size</button>
+  <dialog ref={dialog} className="mb-modal" aria-label="Full-size carousel" onClose={()=>setOpen(false)}>
+   <button type="button" onClick={()=>dialog.current?.close()} aria-label="Close carousel"><X size={20}/></button>
+   {open && <Carousel reader initial={page}/>}
+  </dialog>
+ </>}
+ </>;
 }
 
 export type Draft = {key: 'carousel' | 'text' | 'magnet'; text: string};
@@ -58,7 +72,7 @@ export function FeedPost({fixture, kind, draft, inGallery = false, full = false,
  return <article className="bp-post" id={inGallery ? 'bp-post-' + ['carousel', 'text', 'magnet'].indexOf(draft.key) : undefined}>
   <div className="bp-person">{avatar ? <img src={avatar} alt=""/> : <span className="sx-av">{fixture.founder.name[0]}</span>}<div><b>{fixture.founder.name}</b>{role && <small>{role}</small>}<small>Draft · <Globe2 size={11}/></small></div>{onOpen && <button type="button" className="bp-zoom-open" data-scan-click="action-post-expand" onClick={onOpen} aria-label="Open this post full size"><Maximize2 size={14}/><span>Expand</span></button>}</div>
   <div className="bp-body">{copy.slice(0, full ? copy.length : previewCount).map((p, i) => <p key={i}>{p}</p>)}{!full && copy.length > previewCount && <details><summary onClick={more}>…see more</summary>{copy.slice(previewCount).map((p, i) => <p key={i}>{p}</p>)}</details>}</div>
-  {draft.key === 'carousel' ? <Carousel/> : draft.key === 'magnet' ? <div className="sx-post-cover"><LmCover fixture={fixture} kind={kind}/></div> : null}
+  {draft.key === 'carousel' ? <Carousel reader={full}/> : draft.key === 'magnet' ? <div className="sx-post-cover"><LmCover fixture={fixture} kind={kind}/></div> : null}
   {draft.key === 'magnet' && <a className="bc-case-link" href="#resource">Open the {resourceNoun(plan)} ↓</a>}
   <div className="bp-social" aria-hidden="true">{([[ThumbsUp, 'Like'], [MessageCircle, 'Comment'], [Repeat2, 'Repost'], [Send, 'Send']] as const).map(([Icon, s]) => <span key={s}><Icon size={14}/>{s}</span>)}</div>
  </article>;

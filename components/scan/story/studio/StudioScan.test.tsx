@@ -186,3 +186,28 @@ describe('studio conversion & mobile-first upgrades (2026-12-10)', () => {
   expect(pickLeadCase('')).toBe('kyle');
  });
 });
+
+describe('prospect sample editions', () => {
+ it('keeps the existing headlines while changing the sample artwork', async () => {
+  const {container,unmount}=await studio(rich);
+  expect(container.querySelector('.rv-hero h1')?.textContent).toMatch(/active buyers.*book them/i);
+  expect(container.querySelector('.rv-hero .pc-product')).toBeTruthy();
+  expect(container.querySelector('#resource h2')?.textContent).toBe('Your lead magnet');
+  expect(container.querySelector('#resource .pc-download')).toBeTruthy();
+  expect(container.querySelector('.pc-example')).toBeNull();
+  unmount();
+  const fallback=await studio(thin);
+  expect(fallback.container.querySelector('.rv-hero h1')?.textContent).toMatch(/Make LinkedIn.*revenue line/i);
+ });
+ it('only offers a creator brief when both required skills are present', async () => {
+  const resource=load(rich).edition.resource;
+  const skills=resource.options[0].skills!.map((s,i)=>({...s,name:['competitor-ad-library-checklist','creator-ad-teardown'][i] || s.name}));
+  const patched={...resource,options:[{...resource.options[0],skills}]};
+  const {container,unmount}=await studio(rich,{resource:patched});
+  expect(container.querySelector('.pc-example')).toBeTruthy();
+  expect(container.querySelector('.pc-open')?.textContent).toContain('Open the brief builder');
+  unmount();
+  const assessment=await studio(rich,{resource:{...patched,mode:'assessment'}});
+  expect(assessment.container.querySelector('.pc-example, .pc-download')).toBeNull();
+ });
+});

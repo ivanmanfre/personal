@@ -4,20 +4,18 @@ import type {JourneyFixture} from '../../../dev/scan-walkthrough/journey/model';
 import type {StoryKind} from '../../../dev/scan-walkthrough/journey/connectedModel';
 import {useStory} from '../context';
 import {BrandSlide} from '../BrandSlide';
-import {MagnetCover} from '../../../dev/scan-walkthrough/journey/MagnetCover';
-import {storageImage, withOriginal} from '../v2/storageImage';
+import {Workbook, IllustratedCover, canIllustrate} from './SampleArt';
 import {bookUrl} from '../v2/hero';
 import {companyOf, firstOf, hasBuyerReport, initials, noteTarget, publication, resourceNoun, shortHead, when, year} from './data';
 
-/** The lead magnet's cover: the stored cover image in the lead's brand, else the drawn cover. */
-export function LmCover({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {
- const plan = useStory(), cover = plan.coverImage || fixture.lm_cover_local;
- return cover
-  ? <img className="sx-cover" src={storageImage(cover, 720)} onError={withOriginal(cover)} alt={plan.resource?.title || ''} loading="lazy" decoding="async"/>
-  : <div className="sx-cover sx-cover-drawn"><MagnetCover kind={kind}/></div>;
+export function LmCover(_props: {fixture: JourneyFixture; kind: StoryKind}) {
+ return <Workbook/>;
 }
-/** The first carousel slide, drawn in the lead's brand. */
-export const FirstSlide = () => { const plan = useStory(); return plan.slides?.length ? <div className="sx-slide"><BrandSlide index={0}/></div> : null; };
+
+export function FirstSlide() {
+ const slide = useStory().slides?.[0];
+ return slide ? <div className="sx-slide">{canIllustrate(slide) ? <IllustratedCover/> : <BrandSlide index={0}/>}</div> : null;
+}
 
 export function Hero({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind}) {
  const plan = useStory(), root = useRef<HTMLElement>(null);

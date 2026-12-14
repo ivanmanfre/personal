@@ -32,6 +32,7 @@ import '../competitor-engagers.css';
 import '../v2/scan-v2.css';
 import './studio-scan.css';
 import './studio-port.css';
+import './samples.css';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c] as string));
 const isPrerender = () => typeof window !== 'undefined' && !!(window as unknown as {__RISE_PRERENDER__?: boolean}).__RISE_PRERENDER__;
@@ -94,7 +95,7 @@ function StudioPage({fixture, kind}: {fixture: JourneyFixture; kind: StoryKind})
   <GuidedOpening>
    {/* Open samples first (posts + lead magnet), followed immediately by real named buyers & ICP shortlist before diagnosis/outreach. */}
    <OpenChapter id="content" title="How it would look on your feed"><Content fixture={fixture} kind={kind}/></OpenChapter>
-   <OpenChapter id="resource" eyebrow="Your lead magnet" title={`The free ${noun} your buyers will ask for`} intro={`A free ${noun} ${first} gives away on LinkedIn. Every download gives ${company || 'you'} a named lead to follow up with.`}><LeadMagnet fixture={fixture} kind={kind}/></OpenChapter>
+   <OpenChapter id="resource" title="Your lead magnet"><LeadMagnet key={fixture.slug}/></OpenChapter>
    <Target fixture={fixture} buyers={hasBuyers}/>
    <BuyerReport fixture={fixture}/>
    <OpenChapter id="conversations" title="How the conversation starts"><Outreach fixture={fixture}/></OpenChapter>
