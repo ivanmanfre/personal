@@ -291,3 +291,34 @@ describe('Scan v3 competitor benchmark, ad mockups, hero tracking and RTL', () =
     expect(html).toContain('data-scan-click="print-brief"');
   });
 });
+
+describe('optional research idea', () => {
+  const idea = { domain: 'tvati.com', digest: 'c'.repeat(64), recorded_at: SEEN, heading: 'Test a starter pack',
+    context: 'Some shoppers want a smaller first order.', measure: 'Paid first orders.', plan: 'Offer a starter pack and measure paid first orders.',
+    sources: [{ url: PET, quote: 'No tablets, chews or powders.' }, { url: 'https://example.com/start', quote: 'Starter kit' }] };
+  function renderIdea(change = {}) {
+    const data = story();
+    data.presentation.research_idea = { ...idea, ...change };
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(page(data));
+    return container;
+  }
+  it('keeps hero and navigation unchanged, shows the idea once before the existing call close', () => {
+    const el = renderIdea();
+    expect(el.querySelector('.ris-hero')!.textContent).not.toContain(idea.heading);
+    expect(el.querySelectorAll('#growth-idea')).toHaveLength(1);
+    expect(el.querySelector('#growth-idea')!.textContent).toContain(idea.measure);
+    expect(el.querySelectorAll('#growth-idea details a')).toHaveLength(2);
+    expect(el.innerHTML.indexOf('id="growth-idea"')).toBeGreaterThan(el.innerHTML.indexOf('id="finding-1"'));
+    expect(el.innerHTML.indexOf('id="growth-idea"')).toBeLessThan(el.innerHTML.indexOf('id="rise-conversation"'));
+    expect(renderToStaticMarkup(page(story()))).not.toContain('id="growth-idea"');
+  });
+  it('omits a mismatched or incomplete section without hiding the scan', () => {
+    for (const change of [{ domain: 'other.com' }, { digest: '' }, { sources: [] },
+      { sources: [idea.sources[1], idea.sources[0]] }, { sources: [idea.sources[0], { url: 'javascript:1', quote: 'x' }] }]) {
+      const el = renderIdea(change);
+      expect(el.querySelector('#growth-idea')).toBeNull();
+      expect(el.querySelector('#rise-conversation')).toBeTruthy();
+    }
+  });
+});

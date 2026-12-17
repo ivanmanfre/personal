@@ -1,0 +1,36 @@
+.ris-idea {
+  background: #f6f5f1;
+  color: #111;
+  border-top: 1px solid #deddd7;
+  overflow-wrap: anywhere;
+}
+.ris-idea-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  gap: clamp(42px, 7vw, 110px);
+  padding-block: clamp(60px, 7vw, 104px);
+}
+.ris-idea .ris-label {display: flex; align-items: center; gap: 12px;}
+.ris-idea .ris-label::before {content: ""; width: 32px; height: 5px; background: var(--ris-yellow);}
+.ris-idea h2 {
+  margin: 0;
+  font: 600 clamp(32px, 3.15vw, 48px)/1.14 Sora, sans-serif;
+  letter-spacing: -.042em;
+  text-wrap: balance;
+}
+.ris-idea-context, .ris-idea-measure p {
+  margin: 0;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.6;
+}
+.ris-idea-measure {margin-top: 30px; border-left: 4px solid var(--ris-yellow); padding-left: 20px;}
+.ris-idea-measure h3 {margin: 0 0 6px; font: 700 18px/1.35 Sora, sans-serif; letter-spacing: -.02em;}
+.ris-idea .ris-evidence {margin-top: 28px; border-color: #c9c8c0;}
+.ris-idea .ris-evidence summary {font-size: 16px; padding-block: 16px;}
+.ris-idea .ris-evidence summary span {font-size: 20px; line-height: 1;}
+@media (max-width: 820px) {
+  .ris-idea-layout {grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 44px 30px;}
+  .ris-idea h2 {font-size: clamp(27px, 7vw, 36px);}
+  .ris-idea-measure {margin-top: 24px; padding-left: 16px;}
+}
+.ris-idea .ris-evidence summary span {display: inline-grid; place-items: center; width: 24px; flex: none; margin-right: 6px;}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { DtcCommercialEvidence } from '../../lib/scanTypes';
 import { Evidence, RiseCallClose, displayBrandName, useRiseStoryMotion } from './DtcStoryShared';
+import { ResearchIdea, type Idea } from './ResearchIdea';
 import { adPoolLine, metaDomainCountVerified, metaZeroConsistent, metaZeroVerified } from './adPool';
 
 type Mark = { x: number; y: number; w: number; h: number };
@@ -35,6 +36,7 @@ export interface DtcStandardPresentation {
   review: { approved: boolean; checked_at?: string };
   hero_capture?: Capture | null; sections: Section[];
   competitor_benchmark?: CompetitorBenchmarkData | null;
+  research_idea?: Idea;
   ad_mockups?: ProposedAdMockup[] | null;
 }
 const safe = (url?: string) => { try { const u = new URL(url!); return /^https?:$/.test(u.protocol) && !u.username && !u.password; } catch { return false; } };
@@ -250,7 +252,7 @@ export function DtcGrowthStory({ companyName, domain, data, ads, adPool, booking
   return <div className="ris-story ris-standard" ref={root} onClick={navigate} data-rise-story={s.version}>
     <nav className="ris-nav" aria-label="Report navigation"><a href="https://risedtc.com" className="ris-logo"><img src={logo} alt="RISE DTC" /></a><div><a href="#public-ads">Paid ads</a>{s.sections.some(x => x.lane === 'store' && !x.proposal_type) ? <a href={`#finding-${s.sections.find(x => x.lane === 'store' && !x.proposal_type)!.test_index}`}>Your store</a> : null}</div><a className="ris-nav-cta" href="#rise-conversation">Let’s talk ↗</a></nav>
     <div ref={wrapper} className="ris-smooth-wrapper"><div ref={content} className="ris-smooth-content"><header id="hero" data-scan-section="hero" className="ris-hero"><div className="ris-shell ris-hero-grid"><div><p className="ris-label" data-reveal>Growth review · {s.sections.length} {s.sections.length === 1 ? 'finding' : 'findings'}</p><h1 dir="auto" data-reveal>{brandName || 'Your growth review'}</h1><p className="ris-lead" dir="auto" data-reveal>{s.intro}</p><a className="ris-explore" href={`#finding-${primary[0].test_index}`} data-reveal>Explore the findings <span>↓</span></a></div>{s.hero_capture ? <figure className="ris-standard-capture" data-reveal><a href={s.hero_capture.source_url} target="_blank" rel="noopener noreferrer"><CaptureImage capture={s.hero_capture} alt={`${brandName || 'Reviewed store'} homepage`} hero /></a><figcaption>Your store · Captured {date(s.hero_capture.captured_at)}</figcaption></figure> : null}</div><div className={`ris-shell ris-chapters ${primary.length === 1 ? 'ris-one-chapter' : ''}`}>{primary.map((x, i) => <a key={x.test_index} href={`#finding-${x.test_index}`}><b>{String(i + 1).padStart(2, '0')}</b><span><small>{x.proposal_type === 'paid_creative' ? 'Proposed paid test' : x.lane === 'paid' ? 'Paid ads' : 'Your store'}</small><strong dir="auto">{x.headline}</strong></span></a>)}</div></header>
-      <main><AdEvidence ads={ads} adPool={adPool} benchmark={s.competitor_benchmark} brandName={brandName} />{primary.map(finding)}<ProposedAdMockups mockups={s.ad_mockups} /><RiseCallClose companyName={companyName} bookingUrl={bookingUrl} cases={cases} />{secondary.length ? <details id="other-store-ideas" className="ris-secondary"><summary className="ris-shell"><div><strong>Other store ideas</strong><p>{secondary.length} additional {secondary.length === 1 ? 'finding' : 'findings'} from this review.</p></div><span aria-hidden="true">+</span></summary><div>{secondary.map((x, i) => finding(x, i + primary.length))}</div></details> : null}</main>
+      <main><AdEvidence ads={ads} adPool={adPool} benchmark={s.competitor_benchmark} brandName={brandName} />{primary.map(finding)}<ProposedAdMockups mockups={s.ad_mockups} /><ResearchIdea idea={s.review.approved ? s.research_idea : undefined} domain={domain} /><RiseCallClose companyName={companyName} bookingUrl={bookingUrl} cases={cases} />{secondary.length ? <details id="other-store-ideas" className="ris-secondary"><summary className="ris-shell"><div><strong>Other store ideas</strong><p>{secondary.length} additional {secondary.length === 1 ? 'finding' : 'findings'} from this review.</p></div><span aria-hidden="true">+</span></summary><div>{secondary.map((x, i) => finding(x, i + primary.length))}</div></details> : null}</main>
       <footer className="ris-shell ris-footer"><a href={`https://${domain}`} target="_blank" rel="noopener noreferrer">{brandName ? `Prepared for ${brandName}` : 'Reviewed store'} ↗</a><details><summary>About this review</summary><p>A dated review of store pages and available public ad records. These are proposed changes. Actual sales, acquisition costs and profit need store and ad-account data.</p></details></footer>
     </div></div>
   </div>;
