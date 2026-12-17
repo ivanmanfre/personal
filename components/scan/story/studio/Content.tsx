@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {ArrowLeft, ArrowRight, Globe2, ThumbsUp, MessageCircle, Repeat2, Send, Maximize2, X} from 'lucide-react';
 import type {JourneyFixture} from '../../../dev/scan-walkthrough/journey/model';
 import type {StoryKind} from '../../../dev/scan-walkthrough/journey/connectedModel';
+import {VoiceSources} from './VoiceSources';
 import {useStory} from '../context';
 import {BrandSlide} from '../BrandSlide';
 import {StudioBrain} from '../StudioBrain';
@@ -107,6 +108,7 @@ export function Content({fixture, kind}: {fixture: JourneyFixture; kind: StoryKi
  const plan = useStory(), drafts = useDrafts(), [zoom, setZoom] = useState<number | null>(null), [mobTab, setMobTab] = useState(0);
  const active = Math.min(mobTab, Math.max(0, drafts.length - 1));
  return <div className="bp-section bp-fold-inner">
+  <VoiceSources sources={plan.voiceSources}/>
   {drafts.length > 1 && <div className="sx-mob-tabs" role="tablist" aria-label="Sample LinkedIn posts">
    {drafts.map((d, k) => <button key={d.key} type="button" role="tab" aria-selected={k === active} data-scan-click="action-mobile-post-tab" onClick={() => setMobTab(k)}>{DRAFT_LABEL[d.key]}</button>)}
   </div>}

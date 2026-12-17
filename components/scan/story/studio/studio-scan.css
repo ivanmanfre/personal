@@ -1575,3 +1575,12 @@ html.st .bp-cnav:hover{transform:none;background:radial-gradient(circle,#e4e4e4 
 html.st .bp-cnav:disabled{opacity:.35;pointer-events:none}
 html.st .bp-cprev{left:calc(50% - 82px)}html.st .bp-cnext{right:calc(50% - 82px)}
 html.st .bp-cdots{padding:19px 0}
+
+html.st #content .voice-refs{margin:0 0 18px;font:500 14px/1.5 system-ui;color:var(--st-tx2);overflow-wrap:anywhere}
+html.st #content .voice-refs summary{cursor:pointer;list-style:none}
+html.st #content .voice-refs span,html.st #content .voice-refs a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+html.st #content .voice-refs span{white-space:nowrap;margin-inline-start:4px}
+html.st #content .voice-refs svg{display:inline;vertical-align:middle}
+html.st #content .voice-refs[open] summary svg{transform:rotate(180deg)}
+html.st #content .voice-refs ol{list-style:none;margin:8px 0;padding:0}
+html.st #content .voice-refs a{display:inline-block;padding-block:6px}

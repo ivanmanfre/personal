@@ -211,3 +211,18 @@ describe('prospect sample editions', () => {
   expect(assessment.container.querySelector('.pc-example, .pc-download')).toBeNull();
  });
 });
+
+it('links only supported sources and adds a timestamp for a YouTube conversation', async () => {
+ const post={kind:'LinkedIn',url:'https://www.linkedin.com/posts/example'};
+ const {container}=await studio(rich,{voiceSources:[post,post,{kind:'YouTube',url:'https://www.youtube.com/watch?v=abcdefghijk',seconds:79},
+  {kind:'LinkedIn video',url:'https://dms.licdn.com/video?signature=secret'}, {kind:'Podcast',url:'javascript:alert(1)'},null]});
+ const refs=container.querySelector('#content .voice-refs')!;
+ expect(refs.querySelector('summary')?.textContent).toContain('1 LinkedIn post and 1 YouTube video');
+ expect(refs.querySelectorAll('a')).toHaveLength(2);
+ expect(refs.querySelectorAll('a')[1].href).toContain('&t=79');
+ expect(refs.textContent).toContain('1:19');
+});
+it('keeps older plans free of unsupported source claims', async () => {
+ const {container}=await studio(rich);
+ expect(container.querySelector('.voice-refs')).toBeNull();
+});
