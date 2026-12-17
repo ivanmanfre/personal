@@ -313,8 +313,19 @@ describe('optional research idea', () => {
     expect(el.innerHTML.indexOf('id="growth-idea"')).toBeLessThan(el.innerHTML.indexOf('id="rise-conversation"'));
     expect(renderToStaticMarkup(page(story()))).not.toContain('id="growth-idea"');
   });
+  it('shows the next step before opening sources and avoids repeating the test', () => {
+    const plan = 'Let buyers request a custom quote.';
+    const live = renderIdea({ plan }).querySelector('#growth-idea')!;
+    expect(live.querySelector('.ris-idea-context')!.textContent).toContain(plan);
+    expect(live.querySelector('details')!.textContent).not.toContain(plan);
+    expect(live.querySelector('details')!.hasAttribute('open')).toBe(false);
+    expect(renderIdea({ plan, measure: null }).querySelector('.ris-idea-plan')!.textContent).toBe(plan);
+    for (const repeated of [idea.context, idea.heading, idea.measure, 'Test a starter pack and measure paid first orders.']) {
+      expect(renderIdea({ plan: repeated }).querySelector('.ris-idea-plan')).toBeNull();
+    }
+  });
   it('omits a mismatched or incomplete section without hiding the scan', () => {
-    for (const change of [{ domain: 'other.com' }, { digest: '' }, { sources: [] },
+    for (const change of [{ domain: 'other.com' }, { digest: '' }, { recorded_at: 123 }, { sources: [] },
       { sources: [idea.sources[1], idea.sources[0]] }, { sources: [idea.sources[0], { url: 'javascript:1', quote: 'x' }] }]) {
       const el = renderIdea(change);
       expect(el.querySelector('#growth-idea')).toBeNull();
