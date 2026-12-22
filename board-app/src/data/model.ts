@@ -281,21 +281,27 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
   const ot = b.outreach_truth || null;
   const hasOutreach = !!ot && !!(ot.month || (ot.leads || []).length || (ot.booked || []).length || (ot.replied_7d || []).length);
   const wk = weekOf(now, theme.tz);
-  // One window for every outreach and content number on the board.
-  //  1. The board has its own billing period start (theme.periodStart): count from that day.
-  //  2. Else the server's report month (outreach_truth.month.window_start).
-  //  3. Else this week, Monday to Sunday in the client's zone.
-  // The server cuts its report slices (month.by_week) at 00:00 UTC, so 1 and 2 compare UTC days.
+  // Dates, people, content and totals use the same report. The client's display
+  // timezone can differ from the one used for billing.
+  const month = ot?.month;
+  const billing = theme.billingPeriod;
   let window: Window;
   let inWin: (iso?: string | null) => boolean;
-  const P = theme.periodStart;
-  if (P) {
-    window = { label: `Since ${fmtDay(P)}`, short: `since ${fmtDay(P)}`, toggle: `Since ${fmtDay(P)}`, start: P, end: wk.today, kind: 'period' };
-    inWin = iso => !!iso && iso.slice(0, 10) >= P;
-  } else if (ot?.month?.window_start) {
-    const start = ot.month.window_start;
-    window = { label: `This month · since ${fmtDay(start)}`, short: `since ${fmtDay(start)}`, toggle: 'This month', start, end: wk.today, kind: 'month' };
-    inWin = iso => !!iso && iso.slice(0, 10) >= start;
+  if (month?.window_start) {
+    const start = month.window_start;
+    const tz = billing && month.time_zone;
+    const today = tz ? dayKey(now, tz) : wk.today;
+    const closed = billing && month.next_report && today >= month.next_report;
+    const end = closed ? addDays(month.next_report, -1) : today;
+    const periodLabel = closed ? `${fmtDay(start)} to ${fmtDay(end)}` : `Since ${fmtDay(start)}`;
+    window = billing
+      ? { label: periodLabel, short: closed ? periodLabel : `since ${fmtDay(start)}`, toggle: periodLabel, start, end, kind: 'period' }
+      : { label: `This month · since ${fmtDay(start)}`, short: `since ${fmtDay(start)}`, toggle: 'This month', start, end, kind: 'month' };
+    inWin = iso => {
+      if (!iso) return false;
+      const day = tz ? dayKey(iso, tz) : iso.slice(0, 10);
+      return day >= start && (!billing || !month.next_report || day < month.next_report);
+    };
   } else {
     window = { label: `This week · ${fmtDay(wk.monday)} to ${fmtDay(wk.sunday)}`, short: 'this week', toggle: 'This week', start: wk.monday, end: wk.sunday, kind: 'week' };
     inWin = iso => !!iso && dayKey(iso, theme.tz) >= window.start;
@@ -305,12 +311,12 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
   const bookedAll: Person[] = ((ot?.booked) || []).map((p: any) => ({ name: clean(p.name), company: p.company || undefined, when: p.booked_at, kind: 'booked' as const, intent: 'booked' }))
     .filter((p: Person) => p.name && p.when)
     .sort((a: Person, b: Person) => b.when.localeCompare(a.when));
-  const bookedNames = new Set(bookedAll.map(p => p.name));
   const replied: Person[] = ((ot?.replied_7d) || []).map((p: any) => ({ name: clean(p.name), company: p.company || undefined, when: p.last_reply_at, kind: 'replied' as const, intent: p.reply_intent }))
     .filter((p: Person) => p.name && p.when)
     .sort((a: Person, b: Person) => b.when.localeCompare(a.when));
 
   const booked = bookedAll.filter(p => inWin(p.when));
+  const bookedNames = new Set((billing ? booked : bookedAll).map(p => p.name));
   const repliedWin = replied.filter(p => inWin(p.when)).map(p => (bookedNames.has(p.name) ? { ...p, intent: 'booked' } : p));
   const positive = repliedWin.filter(p => POSITIVE.has(p.intent || '') || p.intent === 'booked');
   for (const p of booked) if (!positive.some(x => x.name === p.name)) positive.push(p);
@@ -318,22 +324,12 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
   // Reply names come from a rolling 7-day list. Only say so when the window reaches further back than that.
   const namesCover7d = winStart < addDays(dayKey(now, 'UTC'), -6);
 
-  // Counts: the server's report slices that start inside the window. A slice that starts before the
-  // window cannot be split, so it is left out rather than half-counted.
+  // A person can reply in more than one week. Weekly rows are a breakdown only.
   type Slice = Model['results']['reachedByWeek'][number];
-  const allSlices: Slice[] = ((ot?.month?.by_week) || []).map((w: any) => ({ start: w.start, end: w.end, invites: n(w.invites), accepted: n(w.accepted), replies: n(w.replies), booked: n(w.booked) }));
-  let counts: { invites: number; accepted: number; replies: number; booked: number } | null = null;
-  let slices: Slice[] = [];
-  if (ot?.month) {
-    if (P) {
-      slices = allSlices.filter(w => w.start >= P);
-      if (slices.length) counts = slices.reduce((a, w) => ({ invites: a.invites + w.invites, accepted: a.accepted + w.accepted, replies: a.replies + w.replies, booked: a.booked + w.booked }), { invites: 0, accepted: 0, replies: 0, booked: 0 });
-      else if (ot.month.window_start >= P) counts = { invites: n(ot.month.invites), accepted: n(ot.month.accepted), replies: n(ot.month.replies), booked: n(ot.month.booked) };
-    } else {
-      slices = allSlices;
-      counts = { invites: n(ot.month.invites), accepted: n(ot.month.accepted), replies: n(ot.month.replies), booked: n(ot.month.booked) };
-    }
-  }
+  const reachedByWeek: Slice[] = (month?.by_week || []).map((w: any) => ({ start: w.start, end: w.end, invites: n(w.invites), accepted: n(w.accepted), replies: n(w.replies), booked: n(w.booked) }));
+  const counts = month && (!billing || month.window_start) ? {
+    invites: n(month.invites), accepted: n(month.accepted), replies: n(month.replies), booked: n(month.booked),
+  } : null;
 
   const leads: any[] = ot?.leads || [];
   let reached: number | null = null;
@@ -353,7 +349,6 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
     reachedPeople = w.map(l => ({ name: clean(l.name), company: l.company || undefined, when: l.connection_sent_at, kind: 'reached' as const, intent: l.stage === 'connection_sent' ? 'invited' : 'connected' }))
       .filter(p => p.name).sort((a, b) => b.when.localeCompare(a.when));
   }
-  const reachedByWeek = slices;
 
   let funnel: Model['funnel'] = null;
   if (counts) {
@@ -445,8 +440,8 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
   // People: everyone who booked or replied, newest first, one row per person (booked wins).
   // With a billing period, the list starts on its first day like every other number.
   const seen = new Map<string, Person>();
-  for (const p of P ? booked : bookedAll) seen.set(p.name, p);
-  for (const p of P ? replied.filter(x => inWin(x.when)) : replied) {
+  for (const p of billing ? booked : bookedAll) seen.set(p.name, p);
+  for (const p of billing ? repliedWin : replied) {
     const prev = seen.get(p.name);
     if (!prev) seen.set(p.name, p);
     else if (prev.kind === 'booked' && !prev.company && p.company) prev.company = p.company;

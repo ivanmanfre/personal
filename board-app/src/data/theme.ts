@@ -14,9 +14,8 @@ export type Theme = {
   body: string;
   headColor?: string;
   fonts: string;
-  /** First day (YYYY-MM-DD, UTC like the server's report slices) of the client's current billing period.
-   *  When set, every outreach and content number on the board counts from this day. */
-  periodStart?: string;
+  /** Limit the People list to the billing period supplied with the report. */
+  billingPeriod?: boolean;
 };
 
 export const THEMES: Record<string, Theme> = {
@@ -29,8 +28,7 @@ export const THEMES: Record<string, Theme> = {
     name: 'RISE DTC', mode: 'buffer', tz: 'America/Los_Angeles', tzLabel: 'PT', dark: true,
     accent: '#FFC71D', accentInk: '#111111', accentFg: '#FFC71D',
     head: 'Sora', body: 'Manrope', fonts: 'family=Sora:wght@300..700&family=Manrope:wght@300..800',
-    // Mattan's new billing period starts 24 Oct 2026.
-    periodStart: '2026-10-24',
+    billingPeriod: true,
   },
   'swishdm-live': {
     name: 'SwishDM', mode: 'team', tz: 'Europe/London', tzLabel: 'UK', dark: false,
