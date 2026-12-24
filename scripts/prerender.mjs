@@ -249,6 +249,9 @@ if (CLIENT_MIRROR) {
   console.log(`[prerender] CLIENT_MIRROR: ${ROUTES.length} client routes only`);
 }
 
+// Almost all of a page's time is waiting (settle pauses and data fetches), so pages render side by side.
+const CONCURRENCY = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY) || 8);
+
 const PORT = 4178;
 const BASE = `http://${HOST}:${PORT}`;
 
@@ -320,9 +323,11 @@ process.on('SIGTERM', () => shutdown(143));
 
   await configurePrerenderImages(context, BASE);
 
-  let failures = 0;
-
-  for (const route of ROUTES) {
+  const failed = new Set();
+  // Renders one route to disk. Returns false when the page needs a second look: it threw, a scan body stayed under
+  // the threshold, or a client board or the product page never loaded.
+  const renderRoute = async (route) => {
+    let ok = true;
     const url = `${BASE}${route}`;
     console.log(`[prerender] -> ${route}`);
     const page = await context.newPage();
@@ -339,6 +344,12 @@ process.on('SIGTERM', () => shutdown(143));
       // so a slow or blocked JS request never leaves offscreen insights hidden.
       await page.addInitScript(() => { window.__RISE_PRERENDER__ = true; });
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      // /content-system sends the browser on to the product site, and that page is what gets baked. Wait until it has
+      // loaded; the settle pause below is not long enough to rely on when other pages render at the same time.
+      if (route === '/content-system') {
+        await page.waitForURL((u) => u.origin !== BASE, { waitUntil: 'domcontentloaded', timeout: 15000 })
+          .catch(() => { ok = false; console.error(`[prerender][${route}] product page never loaded`); });
+      }
       // useMetadata() runs in useEffect after first paint. Wait one micro-tick
       // for the title to update from the index.html default to the route title.
       await page.waitForFunction(
@@ -366,7 +377,7 @@ process.on('SIGTERM', () => shutdown(143));
         // already bakes its body (they render synchronously); this aligns scans.
         await page
           .waitForFunction(() => ((document.getElementById('root') || {}).innerText || '').length > 1000, { timeout: 20000 })
-          .catch(() => console.error(`[prerender][${route}] scan body under threshold — baking whatever rendered`));
+          .catch(() => { ok = false; console.error(`[prerender][${route}] scan body under threshold — baking whatever rendered`); });
         await page.waitForTimeout(600);
         // A prospect logo is classified (transparent or opaque) after it loads; bake the answer, not the hidden pending state.
         await page.waitForFunction(() => !document.querySelector('img.brand-mark[data-logo="pending"]'), { timeout: 8000 }).catch(() => {});
@@ -389,7 +400,7 @@ process.on('SIGTERM', () => shutdown(143));
       if (route.startsWith('/client/')) {
         await page
           .waitForFunction(() => / · content preview$/.test(document.title), { timeout: 15000 })
-          .catch(() => console.error(`[prerender][${route}] client OG title never set — check the board row is mode=preview and the token is valid`));
+          .catch(() => { ok = false; console.error(`[prerender][${route}] client OG title never set — check the board row is mode=preview and the token is valid`); });
         await page.waitForTimeout(400);
       }
 
@@ -444,12 +455,31 @@ process.on('SIGTERM', () => shutdown(143));
       writeFileSync(join(outDir, 'index.html'), html, 'utf8');
       console.log(`[prerender] wrote ${outDir}/index.html (${html.length} bytes)`);
     } catch (err) {
-      failures += 1;
+      ok = false;
+      failed.add(route);
       console.error(`[prerender] FAIL ${route}:`, err.message);
     } finally {
       await page.close();
     }
+    return ok;
+  };
+
+  const retry = [];
+  const queue = [...ROUTES];
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+    while (queue.length) {
+      const route = queue.shift();
+      if (!(await renderRoute(route))) retry.push(route);
+    }
+  }));
+  // Load from neighbouring pages must not decide what gets published: a page that needs a second look is rendered
+  // again with nothing else running. That second result is final.
+  for (const route of retry) {
+    console.log(`[prerender] rendering ${route.split('?')[0]} again on its own`);
+    failed.delete(route);
+    await renderRoute(route);
   }
+  const failures = failed.size;
 
   await browser.close();
   console.log(`[prerender] done. ${ROUTES.length - failures}/${ROUTES.length} routes written.`);
