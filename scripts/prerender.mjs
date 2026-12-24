@@ -45,6 +45,12 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'dist');
 const HOST = '127.0.0.1';  // explicit IPv4 — CI runners can resolve 'localhost' to ::1, breaking playwright
 
+// Workflow logs show the page path, never the ?k= value of a board link.
+for (const level of ['log', 'warn', 'error']) {
+  const write = console[level];
+  console[level] = (...args) => write(...args.map((a) => (typeof a === 'string' ? a.replace(/([?&]k=)[^\s&"'\])]+/g, '$1***') : a)));
+}
+
 // Local runs: Node doesn't auto-load .env, so the dynamic scan/board enumeration
 // below silently degraded to the static ROUTES list outside CI (CI exports these
 // as step env — see .github/workflows/deploy.yml). Backfill missing vars from the
