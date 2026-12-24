@@ -322,6 +322,8 @@ process.on('SIGTERM', () => shutdown(143));
     userAgent:
       'Mozilla/5.0 (compatible; IvanPrerender/1.0; +https://ivanmanfredi.com)',
     viewport: VIEWPORT,
+    // The dashboard registers a site-wide service worker, which can reload any other page while it renders.
+    serviceWorkers: 'block',
   });
 
   const failed = new Set();
@@ -359,10 +361,11 @@ process.on('SIGTERM', () => shutdown(143));
           .catch(() => { ok = false; console.error(`[prerender][${route}] product page never loaded`); });
       }
       // Each route's code loads on demand; until it arrives the page is an empty shell with the index.html title.
-      // The dashboard keeps that title, so it counts as loaded once it shows text.
+      // The dashboard keeps that title, so it counts as loaded once its password field is there.
       await page.waitForFunction(
-        (shellTitle) => (document.title && document.title !== shellTitle) ||
-          (location.pathname.startsWith('/dashboard') && (document.getElementById('root')?.innerText || '').trim() !== ''),
+        (shellTitle) => (location.pathname.startsWith('/dashboard')
+          ? document.querySelector('input[type="password"]')
+          : document.title && document.title !== shellTitle),
         SHELL_TITLE, { timeout: 15000 }
       ).catch(() => {
         // Scan routes have their own title and body checks below.
@@ -477,12 +480,13 @@ process.on('SIGTERM', () => shutdown(143));
 
   const retry = [];
   const queue = [...ROUTES];
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    while (queue.length) {
-      const route = queue.shift();
-      if (!(await renderRoute(route))) retry.push(route);
-    }
-  }));
+  const work = async () => {
+    const route = queue.shift();
+    if (route && !(await renderRoute(route))) retry.push(route);
+  };
+  // The first page runs alone: it stores the site flag that /dashboard reads on load, and fills the browser cache.
+  await work();
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (queue.length) await work(); }));
   // Load from neighbouring pages must not decide what gets published: a page that needs a second look is rendered
   // again with nothing else running. That second result is final.
   for (const route of retry) {
