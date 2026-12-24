@@ -1,0 +1,113 @@
+{
+ "version": "second_resource_v1",
+ "slug": "pat-prospect-mkt",
+ "status": "ready",
+ "status_reason": "",
+ "prospect": {
+  "prospect_id": "00000000-0000-4000-8000-000000000001",
+  "name": "Pat Prospect",
+  "first_name": "Pat",
+  "company": "Acme Ltd",
+  "headline": "Founder at Acme Ltd",
+  "profile_url": "https://www.linkedin.com/in/invented-pat-prospect/",
+  "avatar_url": ""
+ },
+ "scan": {
+  "built_at": "2026-11-20T10:00:00Z",
+  "sent_at": "2026-11-21T09:00:00Z",
+  "buyer_definition": "Sales leaders at freight and logistics firms with a sales team of ten or more.",
+  "competitors": [
+   {
+    "name": "Rival One",
+    "page": "https://www.linkedin.com/company/rival-one/"
+   },
+   {
+    "name": "Rival Two",
+    "page": "https://www.linkedin.com/company/rival-two/"
+   }
+  ]
+ },
+ "window": {
+  "from": "2026-11-20T10:00:00Z",
+  "to": "2026-12-12T09:30:00Z",
+  "days": 22
+ },
+ "read": {
+  "read_at": "2026-12-12T09:30:00Z",
+  "own_posts_found": 0,
+  "own_posts_read": 0,
+  "market_posts_read": 9,
+  "engagers_read": 214,
+  "partial": true,
+  "cost_usd": 0.31
+ },
+ "own": {
+  "posts": [],
+  "people": []
+ },
+ "market": {
+  "accounts": [
+   {
+    "name": "Rival One",
+    "page": "https://www.linkedin.com/company/rival-one/"
+   },
+   {
+    "name": "Rival Two",
+    "page": "https://www.linkedin.com/company/rival-two/"
+   }
+  ],
+  "people": [
+   {
+    "id": "ACoAAinvented005",
+    "name": "Jo Manager",
+    "headline": "Director of Sales at Crestline Cargo",
+    "company": "Crestline Cargo",
+    "profile_url": "https://www.linkedin.com/in/invented-jo-manager/",
+    "engaged": "commented",
+    "post_url": "https://www.linkedin.com/posts/rival-one_invented-market-post-activity-2000000000000000001-cccc",
+    "post_author": "Rival One",
+    "post_excerpt": "Shippers keep asking for one thing from carriers: a straight answer on delays, before they have to chase it.",
+    "posted_at": "2026-12-05",
+    "engaged_at": "2026-12-06",
+    "reason": "Directs a sales team at a cargo company, the buyer you described."
+   },
+   {
+    "id": "ACoAAinvented006",
+    "name": "Alex Lead",
+    "headline": "Sales Lead @ Pinecrest Freight",
+    "company": "Pinecrest Freight",
+    "profile_url": "https://www.linkedin.com/in/invented-alex-lead/",
+    "engaged": "liked",
+    "post_url": "https://www.linkedin.com/posts/rival-one_invented-market-post-activity-2000000000000000001-cccc",
+    "post_author": "Rival One",
+    "post_excerpt": "Shippers keep asking for one thing from carriers: a straight answer on delays, before they have to chase it.",
+    "posted_at": "2026-12-05",
+    "engaged_at": "2026-12-06",
+    "reason": "Leads sales at a freight company in your size band."
+   },
+   {
+    "id": "ACoAAinvented007",
+    "name": "Kim Partner",
+    "headline": "Managing Partner, Orchard Haulage",
+    "company": "Orchard Haulage",
+    "profile_url": "https://www.linkedin.com/in/invented-kim-partner/",
+    "engaged": "liked",
+    "post_url": "https://www.linkedin.com/posts/rival-two_invented-market-post-activity-2000000000000000002-dddd",
+    "post_author": "Rival Two",
+    "post_excerpt": "We tracked every missed pickup for a quarter. Here is what the pattern looked like.",
+    "posted_at": "2026-12-07",
+    "engaged_at": "2026-12-08",
+    "reason": "Owns the sales function at a haulage firm that fits the buyer definition."
+   }
+  ]
+ },
+ "counts": {
+  "own_new": 0,
+  "market_new": 3,
+  "total_new": 3
+ },
+ "lead": {
+  "where": "market",
+  "index": 0
+ }
+}

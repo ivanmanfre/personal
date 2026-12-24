@@ -1,0 +1,91 @@
+{
+ "version": "second_resource_v1",
+ "slug": "pat-prospect-thin",
+ "status": "thin",
+ "status_reason": "fewer than 3 new buyers",
+ "prospect": {
+  "prospect_id": "00000000-0000-4000-8000-000000000001",
+  "name": "Pat Prospect",
+  "first_name": "Pat",
+  "company": "Acme Ltd",
+  "headline": "Founder at Acme Ltd",
+  "profile_url": "https://www.linkedin.com/in/invented-pat-prospect/",
+  "avatar_url": ""
+ },
+ "scan": {
+  "built_at": "2026-11-20T10:00:00Z",
+  "sent_at": "2026-11-21T09:00:00Z",
+  "buyer_definition": "Sales leaders at freight and logistics firms with a sales team of ten or more.",
+  "competitors": [
+   {
+    "name": "Rival One",
+    "page": "https://www.linkedin.com/company/rival-one/"
+   },
+   {
+    "name": "Rival Two",
+    "page": "https://www.linkedin.com/company/rival-two/"
+   }
+  ]
+ },
+ "window": {
+  "from": "2026-11-20T10:00:00Z",
+  "to": "2026-12-12T09:30:00Z",
+  "days": 22
+ },
+ "read": {
+  "read_at": "2026-12-12T09:30:00Z",
+  "own_posts_found": 4,
+  "own_posts_read": 3,
+  "market_posts_read": 0,
+  "engagers_read": 214,
+  "partial": false,
+  "cost_usd": 0.31
+ },
+ "own": {
+  "posts": [
+   {
+    "url": "https://www.linkedin.com/posts/pat-prospect_invented-post-one-activity-1000000000000000001-aaaa",
+    "at": "2026-12-01",
+    "excerpt": "Most freight quotes die in the inbox. We rebuilt how our team follows up and the reply rate doubled in a month."
+   }
+  ],
+  "people": [
+   {
+    "id": "ACoAAinvented001",
+    "name": "Dana Buyer",
+    "headline": "VP Sales at Northwind Freight | Logistics",
+    "company": "Northwind Freight",
+    "profile_url": "https://www.linkedin.com/in/invented-dana-buyer/",
+    "engaged": "commented",
+    "post_url": "https://www.linkedin.com/posts/pat-prospect_invented-post-one-activity-1000000000000000001-aaaa",
+    "post_author": "Pat Prospect",
+    "post_excerpt": "Most freight quotes die in the inbox. We rebuilt how our team follows up and the reply rate doubled in a month.",
+    "posted_at": "2026-12-01",
+    "engaged_at": "2026-12-02",
+    "reason": "You said you sell to freight firms with a sales team of ten or more, and Dana runs sales at one."
+   }
+  ]
+ },
+ "market": {
+  "accounts": [
+   {
+    "name": "Rival One",
+    "page": "https://www.linkedin.com/company/rival-one/"
+   },
+   {
+    "name": "Rival Two",
+    "page": "https://www.linkedin.com/company/rival-two/"
+   }
+  ],
+  "people": []
+ },
+ "counts": {
+  "own_new": 1,
+  "market_new": 0,
+  "total_new": 1
+ },
+ "lead": {
+  "where": "own",
+  "index": 0
+ }
+}
