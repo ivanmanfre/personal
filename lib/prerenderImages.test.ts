@@ -12,7 +12,7 @@ let dataReads = 0;
 
 beforeAll(async () => {
   server = http.createServer((req, res) => {
-    if (req.url === '/remote.png') remoteImages++;
+    if (req.url?.startsWith('/remote.png')) remoteImages++;
     if (req.url === '/local.png') localImages++;
     if (req.url === '/data') {
       dataReads++;
@@ -27,7 +27,7 @@ beforeAll(async () => {
     }
     const remote = origin.replace('127.0.0.1', 'localhost') + '/remote.png';
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    res.end(`<html><head><meta property="og:image" content="${remote}"></head><body><h1>Report content</h1><img id="remote" src="${remote}" onerror="this.dataset.failed='true';this.style.display='none'"><img id="local" src="/local.png"><script>fetch('/data').then(r=>r.json()).then(d=>document.title=d.title)</script></body></html>`);
+    res.end(`<html><head><meta property="og:image" content="${remote}"></head><body><h1>Report content</h1><img id="remote" src="${remote}" onerror="this.dataset.failed='true';this.style.display='none'"><img id="cors" crossorigin="anonymous" src="${remote}?cors"><img id="local" src="/local.png"><script>fetch('/data').then(r=>r.json()).then(d=>document.title=d.title)</script></body></html>`);
   });
   await new Promise<void>(resolve => server.listen(0, '0.0.0.0', resolve));
   origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -43,8 +43,8 @@ test('prerender keeps image URLs and successful image state while avoiding exter
   const context = await browser.newContext();
   try {
     const { configurePrerenderImages } = await import('../scripts/prerender-images.mjs');
-    await configurePrerenderImages(context, origin);
     const page = await context.newPage();
+    await configurePrerenderImages(await context.newCDPSession(page), origin);
     await page.goto(origin, { waitUntil: 'networkidle' });
     expect(remoteImages).toBe(0);
     expect(localImages).toBe(1);
@@ -54,6 +54,7 @@ test('prerender keeps image URLs and successful image state while avoiding exter
     expect(await page.locator('#remote').getAttribute('data-failed')).toBeNull();
     expect(await page.locator('#remote').isVisible()).toBe(true);
     expect(await page.locator('#remote').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    expect(await page.locator('#cors').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toBe(origin.replace('127.0.0.1', 'localhost') + '/remote.png');
     expect(await page.locator('h1').innerText()).toBe('Report content');
   } finally {

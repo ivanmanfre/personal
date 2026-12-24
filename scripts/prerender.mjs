@@ -255,6 +255,10 @@ if (CLIENT_MIRROR) {
   console.log(`[prerender] CLIENT_MIRROR: ${ROUTES.length} client routes only`);
 }
 
+// Almost all of a page's time is waiting (settle pauses and data fetches), so pages render side by side.
+const CONCURRENCY = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY) || 12);
+
+const VIEWPORT = { width: 1280, height: 1024 };
 const PORT = 4178;
 const BASE = `http://${HOST}:${PORT}`;
 
@@ -262,6 +266,8 @@ if (!existsSync(DIST)) {
   console.error('[prerender] dist/ not found. Run `vite build` first.');
   process.exit(1);
 }
+
+const SHELL_TITLE = (readFileSync(join(DIST, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] || '';
 
 console.log(`[prerender] starting vite preview on ${HOST}:${PORT}`);
 const preview = spawn(
@@ -321,14 +327,16 @@ process.on('SIGTERM', () => shutdown(143));
   const context = await browser.newContext({
     userAgent:
       'Mozilla/5.0 (compatible; IvanPrerender/1.0; +https://ivanmanfredi.com)',
-    viewport: { width: 1280, height: 1024 },
+    viewport: VIEWPORT,
+    // The dashboard registers a site-wide service worker, which can reload any other page while it renders.
+    serviceWorkers: 'block',
   });
 
-  await configurePrerenderImages(context, BASE);
-
-  let failures = 0;
-
-  for (const route of ROUTES) {
+  const failed = new Set();
+  // Renders one route to disk. Returns false when the page needs a second look: it threw, or one of the
+  // readiness checks below never passed.
+  const renderRoute = async (route) => {
+    let ok = true;
     const url = `${BASE}${route}`;
     console.log(`[prerender] -> ${route}`);
     const page = await context.newPage();
@@ -344,17 +352,30 @@ process.on('SIGTERM', () => shutdown(143));
       // Story motion is a client enhancement. Bake its native, fully visible layout
       // so a slow or blocked JS request never leaves offscreen insights hidden.
       await page.addInitScript(() => { window.__RISE_PRERENDER__ = true; });
+      const cdp = await context.newCDPSession(page);
+      await configurePrerenderImages(cdp, BASE);
+      // Nobody looks at the picture, and painting it was half of the CPU time. `scale` shrinks only the painted output:
+      // the page still sees the same window, screen and pixel ratio, so its HTML is the same.
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        ...VIEWPORT, screenWidth: VIEWPORT.width, screenHeight: VIEWPORT.height, deviceScaleFactor: 1, mobile: false, scale: 0.1,
+      });
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      // useMetadata() runs in useEffect after first paint. Wait one micro-tick
-      // for the title to update from the index.html default to the route title.
+      // /content-system sends the browser on to the product site, and that page is what gets baked. Wait until it has
+      // loaded; the settle pause below is not long enough to rely on when other pages render at the same time.
+      if (route === '/content-system') {
+        await page.waitForURL((u) => u.origin !== BASE, { waitUntil: 'domcontentloaded', timeout: 15000 })
+          .catch(() => { ok = false; console.error(`[prerender][${route}] product page never loaded`); });
+      }
+      // Each route's code loads on demand; until it arrives the page is an empty shell with the index.html title.
+      // The dashboard keeps that title, so it counts as loaded once its password field is there.
       await page.waitForFunction(
-        () => document.title && !document.title.includes('Agent-Ready Ops™')
-          ? true
-          : document.title && document.title !== 'Iván Manfredi | Agent-Ready Ops™',
-        { timeout: 5000 }
+        (shellTitle) => (location.pathname.startsWith('/dashboard')
+          ? document.querySelector('input[type="password"]')
+          : document.title && document.title !== shellTitle),
+        SHELL_TITLE, { timeout: 15000 }
       ).catch(() => {
-        // Not all routes change the title (e.g. if they share the default).
-        // Don't fail the whole prerender on that.
+        // Scan routes have their own title and body checks below.
+        if (!route.startsWith('/scan/')) { ok = false; console.error(`[prerender][${route}] page code never loaded`); }
       });
       // Give framer-motion + lazy chunks a beat to settle
       await page.waitForTimeout(800);
@@ -372,7 +393,7 @@ process.on('SIGTERM', () => shutdown(143));
         // already bakes its body (they render synchronously); this aligns scans.
         await page
           .waitForFunction(() => ((document.getElementById('root') || {}).innerText || '').length > 1000, { timeout: 20000 })
-          .catch(() => console.error(`[prerender][${route}] scan body under threshold — baking whatever rendered`));
+          .catch(() => { ok = false; console.error(`[prerender][${route}] scan body under threshold — baking whatever rendered`); });
         await page.waitForTimeout(600);
         // A prospect logo is classified (transparent or opaque) after it loads; bake the answer, not the hidden pending state.
         await page.waitForFunction(() => !document.querySelector('img.brand-mark[data-logo="pending"]'), { timeout: 8000 }).catch(() => {});
@@ -395,7 +416,11 @@ process.on('SIGTERM', () => shutdown(143));
       if (route.startsWith('/client/')) {
         await page
           .waitForFunction(() => / · content preview$/.test(document.title), { timeout: 15000 })
-          .catch(() => console.error(`[prerender][${route}] client OG title never set — check the board row is mode=preview and the token is valid`));
+          .catch(() => { ok = false; console.error(`[prerender][${route}] client OG title never set — check the board row is mode=preview and the token is valid`); });
+        // The loading skeleton already carries that title but has no text, and an invalid link shows one short line.
+        await page
+          .waitForFunction(() => (document.getElementById('root')?.innerText || '').length > 200, undefined, { timeout: 15000 })
+          .catch(() => { ok = false; console.error(`[prerender][${route}] client board body never loaded`); });
         await page.waitForTimeout(400);
       }
 
@@ -450,12 +475,32 @@ process.on('SIGTERM', () => shutdown(143));
       writeFileSync(join(outDir, 'index.html'), html, 'utf8');
       console.log(`[prerender] wrote ${outDir}/index.html (${html.length} bytes)`);
     } catch (err) {
-      failures += 1;
+      ok = false;
+      failed.add(route);
       console.error(`[prerender] FAIL ${route}:`, err.message);
     } finally {
       await page.close();
     }
+    return ok;
+  };
+
+  const retry = [];
+  const queue = [...ROUTES];
+  const work = async () => {
+    const route = queue.shift();
+    if (route && !(await renderRoute(route))) retry.push(route);
+  };
+  // The first page runs alone: it stores the site flag that /dashboard reads on load, and fills the browser cache.
+  await work();
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (queue.length) await work(); }));
+  // Load from neighbouring pages must not decide what gets published: a page that needs a second look is rendered
+  // again with nothing else running. That second result is final.
+  for (const route of retry) {
+    console.log(`[prerender] rendering ${route.split('?')[0]} again on its own`);
+    failed.delete(route);
+    await renderRoute(route);
   }
+  const failures = failed.size;
 
   await browser.close();
   console.log(`[prerender] done. ${ROUTES.length - failures}/${ROUTES.length} routes written.`);
