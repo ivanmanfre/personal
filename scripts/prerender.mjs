@@ -252,6 +252,7 @@ if (CLIENT_MIRROR) {
 // Almost all of a page's time is waiting (settle pauses and data fetches), so pages render side by side.
 const CONCURRENCY = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY) || 8);
 
+const VIEWPORT = { width: 1280, height: 1024 };
 const PORT = 4178;
 const BASE = `http://${HOST}:${PORT}`;
 
@@ -320,7 +321,7 @@ process.on('SIGTERM', () => shutdown(143));
   const context = await browser.newContext({
     userAgent:
       'Mozilla/5.0 (compatible; IvanPrerender/1.0; +https://ivanmanfredi.com)',
-    viewport: { width: 1280, height: 1024 },
+    viewport: VIEWPORT,
   });
 
   await configurePrerenderImages(context, BASE);
@@ -345,6 +346,12 @@ process.on('SIGTERM', () => shutdown(143));
       // Story motion is a client enhancement. Bake its native, fully visible layout
       // so a slow or blocked JS request never leaves offscreen insights hidden.
       await page.addInitScript(() => { window.__RISE_PRERENDER__ = true; });
+      // Nobody looks at the picture, and painting it was most of the CPU time. `scale` shrinks only the painted output:
+      // the page still sees the same window, screen and pixel ratio, so its HTML is the same.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        ...VIEWPORT, screenWidth: VIEWPORT.width, screenHeight: VIEWPORT.height, deviceScaleFactor: 1, mobile: false, scale: 0.1,
+      });
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
       // /content-system sends the browser on to the product site, and that page is what gets baked. Wait until it has
       // loaded; the settle pause below is not long enough to rely on when other pages render at the same time.
