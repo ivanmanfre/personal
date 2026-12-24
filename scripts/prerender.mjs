@@ -250,7 +250,7 @@ if (CLIENT_MIRROR) {
 }
 
 // Almost all of a page's time is waiting (settle pauses and data fetches), so pages render side by side.
-const CONCURRENCY = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY) || 8);
+const CONCURRENCY = Math.max(1, Number(process.env.PRERENDER_CONCURRENCY) || 12);
 
 const VIEWPORT = { width: 1280, height: 1024 };
 const PORT = 4178;
@@ -324,8 +324,6 @@ process.on('SIGTERM', () => shutdown(143));
     viewport: VIEWPORT,
   });
 
-  await configurePrerenderImages(context, BASE);
-
   const failed = new Set();
   // Renders one route to disk. Returns false when the page needs a second look: it threw, or one of the
   // readiness checks below never passed.
@@ -346,9 +344,10 @@ process.on('SIGTERM', () => shutdown(143));
       // Story motion is a client enhancement. Bake its native, fully visible layout
       // so a slow or blocked JS request never leaves offscreen insights hidden.
       await page.addInitScript(() => { window.__RISE_PRERENDER__ = true; });
-      // Nobody looks at the picture, and painting it was most of the CPU time. `scale` shrinks only the painted output:
-      // the page still sees the same window, screen and pixel ratio, so its HTML is the same.
       const cdp = await context.newCDPSession(page);
+      await configurePrerenderImages(cdp, BASE);
+      // Nobody looks at the picture, and painting it was half of the CPU time. `scale` shrinks only the painted output:
+      // the page still sees the same window, screen and pixel ratio, so its HTML is the same.
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         ...VIEWPORT, screenWidth: VIEWPORT.width, screenHeight: VIEWPORT.height, deviceScaleFactor: 1, mobile: false, scale: 0.1,
       });
