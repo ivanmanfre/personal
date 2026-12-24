@@ -260,6 +260,8 @@ if (!existsSync(DIST)) {
   process.exit(1);
 }
 
+const SHELL_TITLE = (readFileSync(join(DIST, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+
 console.log(`[prerender] starting vite preview on ${HOST}:${PORT}`);
 const preview = spawn(
   'npx',
@@ -324,8 +326,8 @@ process.on('SIGTERM', () => shutdown(143));
   await configurePrerenderImages(context, BASE);
 
   const failed = new Set();
-  // Renders one route to disk. Returns false when the page needs a second look: it threw, a scan body stayed under
-  // the threshold, or a client board or the product page never loaded.
+  // Renders one route to disk. Returns false when the page needs a second look: it threw, or one of the
+  // readiness checks below never passed.
   const renderRoute = async (route) => {
     let ok = true;
     const url = `${BASE}${route}`;
@@ -350,16 +352,15 @@ process.on('SIGTERM', () => shutdown(143));
         await page.waitForURL((u) => u.origin !== BASE, { waitUntil: 'domcontentloaded', timeout: 15000 })
           .catch(() => { ok = false; console.error(`[prerender][${route}] product page never loaded`); });
       }
-      // useMetadata() runs in useEffect after first paint. Wait one micro-tick
-      // for the title to update from the index.html default to the route title.
+      // Each route's code loads on demand; until it arrives the page is an empty shell with the index.html title.
+      // The dashboard keeps that title, so it counts as loaded once it shows text.
       await page.waitForFunction(
-        () => document.title && !document.title.includes('Agent-Ready Ops™')
-          ? true
-          : document.title && document.title !== 'Iván Manfredi | Agent-Ready Ops™',
-        { timeout: 5000 }
+        (shellTitle) => (document.title && document.title !== shellTitle) ||
+          (location.pathname.startsWith('/dashboard') && (document.getElementById('root')?.innerText || '').trim() !== ''),
+        SHELL_TITLE, { timeout: 15000 }
       ).catch(() => {
-        // Not all routes change the title (e.g. if they share the default).
-        // Don't fail the whole prerender on that.
+        // Scan routes have their own title and body checks below.
+        if (!route.startsWith('/scan/')) { ok = false; console.error(`[prerender][${route}] page code never loaded`); }
       });
       // Give framer-motion + lazy chunks a beat to settle
       await page.waitForTimeout(800);
@@ -401,6 +402,10 @@ process.on('SIGTERM', () => shutdown(143));
         await page
           .waitForFunction(() => / · content preview$/.test(document.title), { timeout: 15000 })
           .catch(() => { ok = false; console.error(`[prerender][${route}] client OG title never set — check the board row is mode=preview and the token is valid`); });
+        // The loading skeleton already carries that title but has no text, and an invalid link shows one short line.
+        await page
+          .waitForFunction(() => (document.getElementById('root')?.innerText || '').length > 200, undefined, { timeout: 15000 })
+          .catch(() => { ok = false; console.error(`[prerender][${route}] client board body never loaded`); });
         await page.waitForTimeout(400);
       }
 
