@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, CornerDownRight, PenLine, RotateCcw } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, AtSign, Check, ChevronDown, CornerDownRight, History, MessageCircle, PenLine, Reply, RotateCcw, Send, X } from 'lucide-react';
 import type { Comment, Model, Post } from '../data/model';
 import { dayKey, fmtWhen } from '../data/model';
 import { diffHunks, diffLines } from '../data/diff';
@@ -11,7 +11,10 @@ import { useLocal, type EditEntry } from '../data/store';
 import { useAuth } from '../data/auth';
 import type { BoardSession } from '../data/session';
 import { track } from '../data/track';
-import { Avatar } from './kit';
+import { Avatar, useIsPhone } from './kit';
+import { formatFeedback, mediaPoint, readFeedback } from '../data/feedback';
+import { NoteArt } from './discussion';
+import type { Discussion } from './useDiscussion';
 import { SignInForm } from './SignIn';
 
 /* Comment threads beside a post, like the live board: one thread per comment, replies under it,
@@ -41,16 +44,37 @@ function Text({ text, team }: { text: string; team: string[] }) {
   return <>{parts.map((p, i) => (p.at ? <span key={i} className="mention" title={p.t.slice(1)}>{p.t.replace(/ \([^()]+@[^()]+\)$/, '')}</span> : <Fragment key={i}>{p.t}</Fragment>))}</>;
 }
 
-export function Composer({ team, onSend, placeholder, submit = 'Comment', onCancel, autoFocus = false, label, people }: {
+export function Composer({ team, onSend, placeholder, submit = 'Comment', onCancel, autoFocus = false, label, people, cacheKey, lineNote, compact }: {
+  cacheKey?: string; lineNote?: boolean; compact?: boolean;
   team: string[]; onSend: (text: string, mentions: string[]) => Promise<boolean>; placeholder: string; submit?: string; onCancel?: () => void; autoFocus?: boolean; label: string;
   /** Tag suggestions: `label` is inserted after the @, `display` is what the list shows. */
   people?: { label: string; display: string; email: string }[];
 }) {
-  const [text, setText] = useState('');
+  const { feedbackDrafts } = useLocal();
+  const [text, setValue] = useState(() => cacheKey ? feedbackDrafts.get(cacheKey)?.text || '' : '');
+  const setText = (value: string) => {
+    setValue(value);
+    if (!cacheKey) return;
+    const old = feedbackDrafts.get(cacheKey);
+    if (!value && !old?.request && !old?.target) feedbackDrafts.delete(cacheKey);
+    else feedbackDrafts.set(cacheKey, { ...old, text: value });
+  };
   const [busy, setBusy] = useState(false);
   const [trig, setTrig] = useState<{ start: number; q: string } | null>(null);
   const [pick, setPick] = useState(0);
   const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    // Older phone browsers do not support field-sizing:content.
+    const field = ref.current;
+    if (!field || !compact || CSS.supports('field-sizing', 'content')) return;
+    const fit = () => {
+      field.style.height = 'auto';
+      field.style.height = field.scrollHeight + 'px';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => { window.removeEventListener('resize', fit); field.style.removeProperty('height'); };
+  }, [compact, text]);
   const caret = useRef<number | null>(null);
   // Put the caret after an inserted @name in the same paint, so the next key lands after it.
   useLayoutEffect(() => {
@@ -76,23 +100,34 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
     setText(next); setTrig(null);
     ref.current?.focus();
   };
+  const mention = () => {
+    const at = ref.current?.selectionStart ?? text.length;
+    const insert = at && !/\s/.test(text[at - 1]) ? ' @' : '@';
+    const v = text.slice(0, at) + insert + text.slice(at);
+    caret.current = at + insert.length;
+    setText(v); sense(v, caret.current); ref.current?.focus();
+  };
   const send = async () => {
     const t = text.trim(); if (!t || busy) return;
     setBusy(true);
-    const done = await onSend(t, opts.map(o => o.label).filter(n => t.includes('@' + n)));
+    const done = await onSend(t, opts.map(o => o.label).filter(n => {
+      const i = t.indexOf('@' + n);
+      return i >= 0 && !/[\p{L}\p{N}_]/u.test(t.charAt(i + n.length + 1));
+    }));
     setBusy(false);
     if (done) { setText(''); setTrig(null); }
   };
   return (
-    <div className="relative">
-      <textarea
-        ref={ref} rows={2} value={text} placeholder={placeholder} aria-label={label}
+    <div className={cacheKey ? 'relative discussion-input' : 'relative'} data-compact={compact || undefined}>
+      <textarea readOnly={busy}
+        ref={ref} rows={compact ? 1 : 2} value={text} placeholder={compact ? 'Add a comment…' : placeholder} aria-label={label}
         role="combobox" aria-expanded={!!trig && list.length > 0} aria-autocomplete="list"
         onChange={e => { setText(e.target.value); sense(e.target.value, e.target.selectionStart); }}
         onClick={e => sense(e.currentTarget.value, e.currentTarget.selectionStart)}
         onBlur={() => window.setTimeout(() => setTrig(null), 120)}
         onKeyDown={e => {
-          if (trig && list.length) {
+          if (e.nativeEvent.isComposing || busy) return;
+          if (trig && list.length && !e.ctrlKey && !e.metaKey) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length); return; }
             if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(list[pick] || list[0]); return; }
           }
@@ -116,11 +151,17 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
           ))}
         </ul>
       )}
-      <div className="mt-2 flex items-center gap-2">
-        <span className="text-[11.5px] text-mute max-sm:invisible">Ctrl or Cmd + Enter to send</span>
+      <div className="composer-actions mt-2 flex items-center gap-2">
+        {cacheKey ? <>
+          {opts.length > 0 && <button type="button" aria-label="Mention a teammate" className="at-button" onClick={mention} disabled={busy}><AtSign size={17}/></button>}
+          <span className="send-key">⌘ / Ctrl ↵</span>
+        </> : <span className="text-[11.5px] text-mute max-sm:invisible">Ctrl or Cmd + Enter to send</span>}
         <span className="ml-auto flex items-center gap-1">
           {onCancel && <button type="button" className="btn btn-text btn-sm !h-8" onClick={onCancel}>Cancel</button>}
-          <button type="button" className="btn btn-primary btn-sm !h-8" disabled={!text.trim() || busy} style={!text.trim() || busy ? { opacity: 0.45 } : undefined} onClick={() => void send()} data-testid="comment-send">{busy ? 'Sending' : submit}</button>
+          <button type="button" className="btn btn-primary btn-sm !h-8" disabled={!text.trim() || busy} style={!text.trim() || busy ? { opacity: 0.45 } : undefined} onClick={() => void send()} data-testid={lineNote ? 'save-note' : 'comment-send'}>
+            <span className={compact ? 'sr-only' : undefined}>{busy ? 'Sending' : submit}</span>
+            {compact ? <ArrowUp size={22}/> : cacheKey && !busy && <Send size={14}/>}
+          </button>
         </span>
       </div>
     </div>
@@ -129,12 +170,26 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
 
 function Head({ name, at, m, tag }: { name: string; at: string; m: Model; tag?: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
+    <div className="comment-head flex items-baseline gap-2 min-w-0 flex-wrap">
       <span className="text-[13px] font-semibold text-ink">{name}</span>
       {tag}
       <span className="text-[11.5px] text-mute tnum">{stamp(at, m)}</span>
     </div>
   );
+}
+
+// Keep the target visible when the phone keyboard replaces the artwork.
+function PinPreview({ post, media, onOpen }: { post: Post; media: string; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const pin = mediaPoint(media);
+  if (!pin) return null;
+  const slide = pin.label.match(/^On slide (\d+)$/);
+  const src = slide ? post.images[Number(slide[1]) - 1] : post.image;
+  if (!src || failed) return null;
+  return <button className="pin-preview" data-testid="pin-preview" aria-label={'View pin · ' + media} onClick={onOpen}>
+    <img src={src} alt="" onError={() => setFailed(true)}/>
+    <span style={{left: pin.x + '%', top: pin.y + '%'}}/>
+  </button>;
 }
 
 /* A thin line from a paragraph of the post to its note, drawn over the page while the note is pointed at.
@@ -163,7 +218,7 @@ function Connector({ postId, link }: { postId: string; link: { key: string; id: 
         }
         const y1 = ar.top + Math.min(ar.height / 2, 10), y2 = tr.top + 14;
         if (!(tr.left < ar.right + 20 || y1 < top || y1 > bottom || y2 < top || y2 > bottom)) {
-          next = { x1: Math.round(ar.right + 2), y1: Math.round(y1), x2: Math.round(tr.left - 8), y2: Math.round(y2), color: getComputedStyle(t).getPropertyValue('--accent').trim() || '#111' };
+          next = { x1: Math.round(ar.right + 2), y1: Math.round(y1), x2: Math.round(tr.left - 8), y2: Math.round(y2), color: getComputedStyle(t).getPropertyValue('--board-link').trim() || getComputedStyle(t).getPropertyValue('--accent').trim() || '#111' };
         }
       }
       const sig = next ? `${next.x1},${next.y1},${next.x2},${next.y2},${next.color}` : '';
@@ -184,14 +239,18 @@ function Connector({ postId, link }: { postId: string; link: { key: string; id: 
   );
 }
 
-export function Comments({ post, m, onLine, focusNote, onFocused }: {
+export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d, details, onRequested }: {
+  discussion?: Discussion; details?: ReactNode; onRequested?: () => void;
   post: Post; m: Model; onLine?: (key: string | null) => void; focusNote?: string | null; onFocused?: () => void;
 }) {
-  const { local, addComment, resolveComment, isResolved, signedIn: hasSession, me, bodyOf } = useLocal();
+  const { local, feedbackDrafts, addComment, resolveComment, isResolved, signedIn: hasSession, me, bodyOf } = useLocal();
   const [link, setLink] = useState<{ key: string; id: string } | null>(null);
   const { entry, signedIn } = useAuth();
   const reduce = useReducedMotion();
-  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const phone = useIsPhone();
+  const [inlineReply, setInlineReply] = useState<string | null>(null);
+  const replyTo = d ? d.replyTo : inlineReply;
+  const setReplyTo = d ? d.setReplyTo : setInlineReply;
   const [showDone, setShowDone] = useState(false);
   const [openDiff, setOpenDiff] = useState<Record<string, boolean>>({});
   // A comment typed before signing in waits here, and goes out as soon as the code is in.
@@ -219,37 +278,67 @@ export function Comments({ post, m, onLine, focusNote, onFocused }: {
   const mine = (c: Comment) => !!me && (c.byEmail || '').toLowerCase() === me.toLowerCase();
   const viewer = m.role === 'viewer';
 
-  useEffect(() => { setReplyTo(null); setShowDone(false); setWaiting(null); setAskIn(false); setLink(null); }, [post.id]);
+  const history = [...closed, ...items.filter(it => it.kind === 'edit')].sort((a,b) => b.at.localeCompare(a.at));
+  const threads = open.filter(it => it.kind === 'comment');
+  const scroll = useRef<HTMLDivElement>(null);
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [d?.tab]);
+  useEffect(() => { setInlineReply(null); setShowDone(false); setWaiting(null); setAskIn(false); setLink(null); }, [post.id]);
   useEffect(() => {
     if (!focusNote) return;
     // A pin can point at a resolved note (its line was reworded or removed): open the resolved threads first.
-    if (!showDone && closed.some(it => it.kind === 'comment' && it.c.id === focusNote)) { setShowDone(true); return; }
+    if (d) {
+      const tab = closed.some(it => it.kind === 'comment' && it.c.id === focusNote) ? 'history' : 'comments';
+      if (d.tab !== tab) { d.setTab(tab); return; }
+    } else if (!showDone && closed.some(it => it.kind === 'comment' && it.c.id === focusNote)) { setShowDone(true); return; }
     const el = box.current?.querySelector<HTMLElement>(`[data-thread="${focusNote}"]`);
     if (el) { el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); }
     onFocused?.();
-  }, [focusNote, onFocused, reduce, showDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusNote, onFocused, reduce, showDone, d?.tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async (text: string, parent: string | null, mentions: string[], sess?: BoardSession) => {
     const r = await addComment(post.id, text, parent, mentions, sess);
+    if (!mounted.current) {
+      if (r === 'ok') feedbackDrafts.delete(parent ? 'reply:' + parent : post.id);
+      return r === 'ok';
+    }
     if (r === 'need_session') { setWaiting({ text, parent, mentions }); setAskIn(true); return false; }
-    if (r === 'ok') { setWaiting(null); setAskIn(false); if (parent) setReplyTo(null); }
+    if (r === 'ok') {
+      setWaiting(null); setAskIn(false);
+      if (parent) {
+        setReplyTo(null); feedbackDrafts.delete('reply:' + parent);
+        if (d) d.openThread(parent);
+      } else if (d) {
+        const requested = d.draft.request;
+        feedbackDrafts.delete(post.id); d.update({});
+        if (requested) onRequested?.();
+        else requestAnimationFrame(() => {
+          const el = scroll.current;
+          if (el) el.scrollTop = d.draft.target && 'quote' in d.draft.target ? 0 : el.scrollHeight;
+        });
+      }
+    }
     return r === 'ok';
   };
 
   const replies = (id: string) => (
     <>
       {repliesOf(id).map(r => (
-        <div key={r.id} className="mt-2.5 ml-1 pl-3 border-l-2 hair" style={r.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}>
+        <div key={r.id} className="thread-reply mt-2.5 ml-1 pl-3 border-l-2 hair" style={r.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}>
           <Head name={r.by} at={r.at} m={m} />
           <p className="mt-0.5 text-[13.5px] leading-[1.5] text-soft whitespace-pre-wrap break-words"><Text text={r.text} team={m.team} /></p>
         </div>
       ))}
     </>
   );
-  const replyBox = (id: string) => replyTo === id && (
+  const replyEditor = (id: string) => (
+    <Composer key={'reply:' + id} autoFocus cacheKey={d ? 'reply:' + id : undefined} team={m.team} people={m.mentionables} label="Reply" placeholder="Write a reply, @ to mention" submit="Send reply" onCancel={() => { feedbackDrafts.delete('reply:' + id); setReplyTo(null); }}
+      onSend={(t, men) => send(t, id, men)} />
+  );
+  const replyBox = (id: string) => replyTo === id && !(d && phone) && (
     <div className="mt-1 ml-1 pl-3 border-l-2 hair">
-      <Composer autoFocus team={m.team} people={m.mentionables} label="Reply" placeholder="Write a reply, @ to mention" submit="Send reply" onCancel={() => setReplyTo(null)}
-        onSend={(t, men) => send(t, id, men)} />
+      {replyEditor(id)}
     </div>
   );
 
@@ -257,11 +346,18 @@ export function Comments({ post, m, onLine, focusNote, onFocused }: {
     const pending = c.id.startsWith('tmp-');
     const canResolve = !viewer || mine(c);
     return (
-      <div className="mt-1.5 flex items-center gap-1 -ml-2">
-        <button type="button" disabled={pending} className="btn btn-text btn-sm !h-8 !px-2 !text-[12.5px]" aria-expanded={replyTo === c.id} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}><CornerDownRight size={13} /> Reply</button>
+      <div className="thread-actions mt-1.5 flex items-center gap-1 -ml-2">
+        <button type="button" disabled={pending} className="btn btn-text btn-sm" aria-expanded={replyTo === c.id} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>
+          {d && phone ? <Reply size={18}/> : <CornerDownRight size={13}/>} Reply
+        </button>
         {canResolve && !pending && (
-          <button type="button" className="btn btn-text btn-sm !h-8 !px-2 !text-[12.5px] ml-auto" data-testid="resolve"
-            onClick={() => (hasSession ? resolveComment(c.id, !resolved) : setAskIn(true))}>
+          <button type="button" className="btn btn-text btn-sm ml-auto" data-testid="resolve"
+            onClick={() => {
+              if (!hasSession) { setAskIn(true); return; }
+              if (replyTo === c.id) setReplyTo(null);
+              resolveComment(c.id, !resolved);
+              if (resolved) d?.openThread(c.id);
+            }}>
             {resolved ? <><RotateCcw size={13} /> Reopen</> : <><Check size={13} /> Resolve</>}
           </button>
         )}
@@ -274,21 +370,32 @@ export function Comments({ post, m, onLine, focusNote, onFocused }: {
     if (it.kind === 'comment') {
       const c = it.c; const r = isResolved(c);
       const pin = pins.get(c.id);
+      const parsed = d ? readFeedback(c.text) : { message: c.text, request: false, media: undefined };
       const fix = fixOf(pin, c, review);
       const point = pin ? () => { onLine?.(pin.key); setLink({ key: pin.key, id: c.id }); } : undefined;
       const leave = pin ? () => { onLine?.(null); setLink(null); } : undefined;
       return (
         <div data-thread={c.id} tabIndex={-1} className="outline-none" style={c.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}
           onMouseEnter={point} onMouseLeave={leave} onFocus={point} onBlur={leave}>
-          <div className="flex gap-2.5">
-            <Avatar name={c.by} size={28} tone={mine(c) ? 'accent' : 'plain'} />
+          <div className="comment-body flex gap-2.5">
+            <Avatar name={c.by} size={d && phone ? 34 : 28} tone={mine(c) ? 'accent' : 'plain'} />
             <div className="min-w-0 flex-1">
               <Head name={c.by} at={c.at} m={m} tag={c.quote ? <>
                 {pin && <span className="li-marker inline-flex items-center justify-center h-[17px] min-w-[17px] px-1 rounded-full text-[10.5px] font-bold self-center" aria-label={`Pin ${pin.n} in the post`} data-testid="thread-pin">{pin.n}</span>}
-                <span className="chip !h-[18px] !px-1.5 !text-[10.5px]">Note on a line</span>
+                {!d && <span className="chip !h-[18px] !px-1.5 !text-[10.5px]">Note on a line</span>}
               </> : undefined} />
-              {c.quote && <p className="mt-1 pl-2.5 border-l-2 text-[12.5px] leading-[1.45] text-mute clamp-2" style={{ borderColor: 'var(--accent)' }}>{c.quote}</p>}
-              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words"><Text text={c.text} team={m.team} /></p>
+              {d && (r || parsed.request || parsed.media) && <div className="thread-kind">
+                {r && <span><Check size={12}/> Resolved</span>}
+                {parsed.request && <span>Changes requested</span>}
+                {parsed.media && <button onClick={() => d.showMedia(parsed.media!)}>
+                  {mediaPoint(parsed.media)?.label || parsed.media} ↗
+                </button>}
+              </div>}
+              {c.quote && pin && d ? <button className="thread-quote" title="Show this line" onClick={() => d.locate(pin.key)}>
+                <span className="clamp-2">{c.quote}</span>
+                {phone && <ArrowUpRight size={17} aria-hidden/>}
+              </button> : c.quote && <p className="mt-1 pl-2.5 border-l-2 text-[12.5px] leading-[1.45] text-mute clamp-2" style={{ borderColor: 'var(--accent)' }}>{c.quote}</p>}
+              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words"><Text text={parsed.message} team={m.team} /></p>
               {fix && (
                 <div className="mt-2 rounded-[10px] border hair overflow-hidden" data-testid="note-fix">
                   <div className="px-2.5 py-1 min-h-7 flex flex-wrap items-center gap-x-1.5 bg-sunk text-[11.5px] font-semibold text-soft">
@@ -348,6 +455,94 @@ export function Comments({ post, m, onLine, focusNote, onFocused }: {
   };
 
   const key = (it: Item) => (it.kind === 'comment' ? it.c.id : it.e.id);
+  const target = d?.draft.target;
+  const request = d?.draft.request && !!onRequested;
+  const quoted = !!target && 'quote' in target;
+  const pinMedia = phone && target && 'media' in target && mediaPoint(target.media) ? target.media : undefined;
+  // On a phone, put a reply in the same reachable spot as a new comment.
+  // A separate key keeps the post draft intact across reply, tab and size changes.
+  const replying = d && phone && replyTo && d.tab !== 'details'
+    ? all.find(c => c.id === replyTo && isResolved(c) === (d.tab === 'history')) : undefined;
+  const composer = (
+    <div className={d ? 'feedback-dock' : 'mt-4 pt-4 border-t hair'}>
+      {replying && <div className="reply-context">
+        <Reply size={17}/><div><strong>Replying to {replying.by}</strong>
+        <span className="clamp-1">{readFeedback(replying.text).message}</span></div>
+      </div>}
+      {d && !replying && (request || target) && <div className="write-about">
+        {request && <div className="request-tag"><strong>Request changes</strong>
+          <button onClick={() => d.update({request: false})} aria-label="Switch to a regular comment"><X size={15}/></button>
+        </div>}
+        {target && <div className="write-quote">
+          {d && pinMedia && <PinPreview key={pinMedia} post={post} media={pinMedia} onOpen={() => d.showMedia(pinMedia)}/>}
+          <span className="clamp-2">{pinMedia ? 'Pinned ' + mediaPoint(pinMedia)!.label.toLowerCase() : 'media' in target ? target.media : target.quote}</span>
+          <button onClick={() => d.update({target: undefined})} aria-label="Remove reference"><X size={15}/></button>
+        </div>}
+      </div>}
+      {askIn ? (
+        <div className="rounded-[14px] border hair p-3.5" data-testid="comment-signin">
+          <SignInForm slug={entry.slug} compact
+            onAuthed={s => { signedIn(s); setAskIn(false); if (waiting) void send(waiting.text, waiting.parent, waiting.mentions, s); }}
+            intro={<>
+              <p className="text-[13px] text-ink font-semibold">Sign in to comment</p>
+              <p className="mt-1 text-[12.5px] text-soft leading-[1.5]">Comments carry your name.{waiting ? ' Your comment will be sent after sign-in.' : ''}</p>
+              {waiting && <p className="mt-2 pl-2.5 border-l-2 text-[12.5px] text-mute clamp-2">{waiting.text}</p>}
+            </>} />
+          <button type="button" className="mt-2 btn btn-text btn-sm !px-1" onClick={() => setAskIn(false)}>Not now</button>
+        </div>
+      ) : replying ? replyEditor(replying.id) : (
+        <Composer key={post.id} team={m.team} people={m.mentionables} cacheKey={d?.id} lineNote={quoted && !request}
+          compact={!!d && phone && !request && !target}
+          label={request ? 'Describe the change' : quoted ? 'Note on line ' + (target.index + 1) : 'Add a comment'}
+          submit={request ? 'Send request' : quoted ? 'Save note' : 'Comment'}
+          placeholder={request ? 'What would you like changed?' : quoted ? 'What should change here?' :
+            target ? 'What do you think of this part?' : hasSession ? 'Add a comment, @ to mention a teammate' : 'Add a comment'}
+          onSend={(t, men) => send(d ? formatFeedback(t, {target, request}) : t, null, men)} />
+      )}
+      {d && <p className="feedback-hint">{request && !replying ? 'Sends a comment and leaves this post unapproved.' :
+        m.theme.edition === 'rise' ? 'Only the board team sees this. Posting time stays the same.' : 'Visible to your team and Ivan. Comments stay off LinkedIn.'}</p>}
+    </div>
+  );
+  if (d) {
+    const list = d.tab === 'history' ? history : threads;
+    const opener = bodyOf(post).split('\n').findIndex(l => l.trim());
+    return <section ref={box} aria-label="Comments" data-testid="comments" className="discussion">
+      {!phone && <Connector postId={post.id} link={link}/>}
+      <div className="thread-tabs" role="group" aria-label="Feedback">
+        <button aria-pressed={d.tab === 'comments'} onClick={() => d.setTab('comments')}>
+          Comments{threads.length > 0 && <b>{threads.length}</b>}
+        </button>
+        <button aria-pressed={d.tab === 'history'} onClick={() => d.setTab('history')}>
+          History{history.length > 0 && <b>{history.length}</b>}
+        </button>
+        {details && <button aria-pressed={d.tab === 'details'} onClick={() => d.setTab('details')}>About</button>}
+      </div>
+      <div className="thread-list scroll-quiet" ref={scroll}>
+        {d.tab === 'details' ? details : list.length ? <>
+          {d.tab === 'history' && <p className="thread-caption">Edits and resolved comments</p>}
+          {list.map(it => <div className="thread-row" key={key(it)}>{render(it)}</div>)}
+        </> : d.tab === 'history' ? <div className="discussion-empty">
+          <History size={28}/><strong>No history yet</strong><p>Edits and resolved comments will appear here.</p>
+        </div> : <div className="discussion-empty">
+          <NoteArt/>
+          <strong>{request ? 'What needs changing?' : target ? 'Add a note' : closed.length ? 'All comments resolved' : 'Leave a note on the post'}</strong>
+          <p>{target ? (quoted ? 'The team will see the exact line you selected alongside your note.' : 'media' in target && mediaPoint(target.media) ? 'The pin shows exactly where your note belongs.' : 'Your note will include the media reference below.') :
+            request ? 'Describe the change below, or pick the part you want to flag.' :
+            closed.length ? 'You can reopen a thread from History.' : 'Select a line in the preview to quote it, or write a comment below.'}</p>
+          {!target && (closed.length && !request ? <button className="board-link" onClick={() => d.setTab('history')}>View history</button> :
+            <div className="note-shortcuts">
+              {opener >= 0 && <button className="board-link" onClick={() => { d.showLine('l' + opener); d.note(post, opener); }}>
+                <MessageCircle size={15}/> {request ? 'Opening line' : 'Comment on the opening'}
+              </button>}
+              {request && (post.image || post.videoUrl) && <button className="board-link" onClick={d.jumpMedia}>
+                {post.videoUrl ? 'Video timestamp' : post.images.length > 1 ? 'Current slide' : 'Image'}
+              </button>}
+            </div>) }
+        </div>}
+      </div>
+      {(d.tab === 'comments' || replying || askIn) && composer}
+    </section>;
+  }
   return (
     <section ref={box} aria-label="Comments" data-testid="comments">
       <Connector postId={post.id} link={link} />
@@ -376,22 +571,7 @@ export function Comments({ post, m, onLine, focusNote, onFocused }: {
           {showDone && <div className="mt-2 grid gap-4 opacity-80">{closed.map(it => <div key={key(it)}>{render(it)}</div>)}</div>}
         </div>
       )}
-      <div className="mt-4 pt-4 border-t hair">
-        {askIn && !hasSession ? (
-          <div className="rounded-[14px] border hair p-3.5" data-testid="comment-signin">
-            <SignInForm slug={entry.slug} compact
-              onAuthed={s => { signedIn(s); setAskIn(false); if (waiting) void send(waiting.text, waiting.parent, waiting.mentions, s); }}
-              intro={<>
-                <p className="text-[13px] text-ink font-semibold">Sign in to comment</p>
-                <p className="mt-1 text-[12.5px] text-soft leading-[1.5]">Comments carry your name, so they need your email once.{waiting ? ' Your comment is kept and goes out right after.' : ''}</p>
-                {waiting && <p className="mt-2 pl-2.5 border-l-2 text-[12.5px] text-mute clamp-2" style={{ borderColor: 'var(--accent)' }}>{waiting.text}</p>}
-              </>} />
-            <button type="button" className="mt-2 btn btn-text btn-sm !px-1" onClick={() => setAskIn(false)}>Not now</button>
-          </div>
-        ) : (
-          <Composer team={m.team} people={m.mentionables} label="Add a comment" placeholder={hasSession ? 'Add a comment, @ to mention a teammate' : 'Add a comment'} onSend={(t, men) => send(t, null, men)} />
-        )}
-      </div>
+      {composer}
     </section>
   );
 }

@@ -9,12 +9,15 @@ import { AuthCtx, useAuth, type Auth } from './data/auth';
 import { DEV_BOARDS, classicUrl, readEntry, type Entry } from './data/entry';
 import { clearBoardSession, loadBoardSession, readMagicLinkFragment, saveBoardSession, stripMagicLinkFragment, type BoardSession } from './data/session';
 import { flushNow, setTrackCred, setView as setTrackView, startTracking, track, trackPageview, trackVisit } from './data/track';
-import { NavCtx, type Nav, type PeopleKind, type View } from './ui/nav';
+import { NavCtx, type Nav, type PeopleKind, type PostsView, type View } from './ui/nav';
 import { SPRING, Toaster, useIsPhone } from './ui/kit';
 import { PeopleSheet, PostSheet } from './ui/sheets';
 import { SignInForm, SignInScreen } from './ui/SignIn';
+import riseLogo from './brand/rise.png';
+import swishLogo from './brand/swish.png';
 import { Home } from './screens/Home';
 import { Focus } from './screens/Focus';
+import { Review } from './screens/Review';
 import { Pipeline } from './screens/Pipeline';
 import { OutreachPage } from './screens/Outreach';
 import { ActivityPage } from './screens/Activity';
@@ -26,7 +29,7 @@ const VIEWS: { id: View; label: string; Icon: typeof House }[] = [
   { id: 'outreach', label: 'Outreach', Icon: Send },
   { id: 'activity', label: 'Activity', Icon: History },
 ];
-/** Pinned to the foot of the rail on every board, like the classic board's sidebar footer. */
+/** The last destination sits at the foot of the classic rail. */
 const FOOT: { id: View; label: string; Icon: typeof House }[] = [
   { id: 'team', label: 'Team', Icon: UsersRound },
 ];
@@ -49,6 +52,15 @@ function applyTheme(slug: string, board?: any) {
   const t = themeFor(slug, board);
   for (const [k, v] of Object.entries(cssVars(t))) document.documentElement.style.setProperty(k, v);
   document.documentElement.style.colorScheme = t.dark ? 'dark' : 'light';
+  if (t.edition) {
+    // Opt only these full-screen boards into edge-to-edge layout.
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+    if (viewport) viewport.content = 'width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content';
+    const color = document.querySelector<HTMLMetaElement>('meta[name=theme-color]') || document.createElement('meta');
+    color.name = 'theme-color';
+    color.content = t.edition === 'rise' ? '#10110f' : '#ffffff';
+    if (!color.isConnected) document.head.append(color);
+  }
   loadFonts(t);
   document.title = `${t.name} · content board`;
 }
@@ -161,12 +173,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', on);
   }, []);
 
-  const go = useCallback((to: View) => {
+  const go = useCallback((to: View, as?: PostsView) => {
     const q = new URLSearchParams(location.search);
     if (import.meta.env.DEV) q.set('board', entry.slug);
     const v: View = to === 'content' ? 'posts' : to;
     q.set('view', v);
     if (to === 'content') q.set('as', 'published');
+    else if (as && to === 'posts') q.set('as', as);
     else q.delete('as');
     history.pushState(null, '', `${location.pathname}?${q}`);
     setHop(n => n + 1);
@@ -214,7 +227,7 @@ export default function App() {
         ) : phase.kind === 'signin' ? (
           <SignInScreen slug={entry.slug} name={t.name} note={phase.note} onAuthed={auth.signedIn} />
         ) : (
-          <div className="app">
+          <div className="app" data-edition={t.edition}>
             <Chrome view={view} go={go} wordmark={t.name} />
             <main className="md:pl-[var(--rail)]">
               <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-16">
@@ -242,33 +255,34 @@ export default function App() {
   );
 }
 
-function Shell({ view, go, hop }: { view: View; go: (v: View) => void; hop: number }) {
+function Shell({ view, go, hop }: { view: View; go: Nav['go']; hop: number }) {
   const { model } = useLocal();
   // ?review=1 (or ?review=<post id>) opens the review straight away, so the review has its own link.
-  const [focus, setFocus] = useState<{ open: boolean; start?: string }>(() => {
+  const [focus, setFocus] = useState<{ open: boolean; start?: string; subset?: string[] }>(() => {
     const r = new URLSearchParams(location.search).get('review');
-    return r ? { open: true, start: r === '1' ? undefined : r } : { open: false };
+    return r && model.theme.edition !== 'rise' ? { open: true, start: r === '1' ? undefined : r } : { open: false };
   });
   const setReviewParam = useCallback((id: string | null) => {
     const q = new URLSearchParams(location.search);
     if (id) q.set('review', id); else q.delete('review');
     history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
   }, []);
-  const [post, setPost] = useState<{ id: string | null; edit?: boolean }>({ id: null });
+  const [post, setPost] = useState<{ id: string | null; edit?: boolean; comments?: boolean }>({ id: null });
   const [people, setPeople] = useState<PeopleKind | null>(null);
 
   const nav = useMemo<Nav>(() => ({
     model, view, go,
-    openFocus: id => { setPost({ id: null }); setFocus({ open: true, start: id }); track('open_focus', id || null); },
-    openPost: (id, edit) => { setPost({ id, edit }); track('open_post', id, edit ? { edit: true } : null); },
+    openFocus: (id, subset) => { setPost({ id: null }); setFocus({ open: true, start: id, subset }); track('open_focus', id || null); },
+    openPost: (id, edit, comments) => { setPost({ id, edit, comments }); track('open_post', id, edit ? { edit: true } : null); },
     openPeople: k => { setPeople(k); track('expand', null, { which: `people:${k}` }); },
   }), [model, view, go]);
 
+  const ReviewScreen = model.theme.edition === 'swish' ? Review : Focus;
   const Screen = { home: Home, posts: Pipeline, content: Pipeline, outreach: OutreachPage, activity: ActivityPage, team: TeamPage }[view];
 
   return (
     <NavCtx.Provider value={nav}>
-      <div className="app">
+      <div className="app" data-edition={model.theme.edition}>
         <Chrome view={view} go={go} wordmark={model.wordmark} logo={model.logo} live />
         <main className="md:pl-[var(--rail)] pb-[72px] md:pb-0">
           <AnimatePresence mode="wait" initial={false}>
@@ -278,9 +292,9 @@ function Shell({ view, go, hop }: { view: View; go: (v: View) => void; hop: numb
           </AnimatePresence>
         </main>
         <AnimatePresence>
-          {focus.open && <Focus key="focus" m={model} startId={focus.start} onPost={id => setReviewParam(id || '1')} onClose={() => { setReviewParam(null); setFocus({ open: false }); }} />}
+          {focus.open && <ReviewScreen key="focus" m={model} startId={focus.start} subset={focus.subset} onPost={id => setReviewParam(id || '1')} onClose={() => { setReviewParam(null); setFocus({ open: false }); }} />}
         </AnimatePresence>
-        <PostSheet m={model} postId={post.id} edit={post.edit} onClose={() => setPost({ id: null })} onReview={id => nav.openFocus(id)} />
+        <PostSheet m={model} postId={post.id} edit={post.edit} comments={post.comments} onClose={() => setPost({ id: null })} onReview={id => nav.openFocus(id)} />
         <PeopleSheet m={model} kind={people} onClose={() => setPeople(null)} />
         <Toaster />
       </div>
@@ -356,7 +370,7 @@ function Account({ go }: { go: (v: View) => void }) {
   );
 }
 
-/* Shell chrome: 56px icon rail on desktop, bottom tab bar on phone, one quiet header. */
+/* Desktop uses a branded header or the classic icon rail. Phones use a bottom tab bar. */
 function Chrome({ view, go, wordmark, logo, live = false }: { view: View; go: (v: View) => void; wordmark: string; logo?: string; live?: boolean }) {
   const phone = useIsPhone();
   const { entry } = useAuth();
@@ -365,10 +379,11 @@ function Chrome({ view, go, wordmark, logo, live = false }: { view: View; go: (v
   const t = themeFor(entry.slug);
   // A dark logo on dark paper disappears, so dark boards use the wordmark only.
   const showLogo = !!logo && !logoBad && (!t.dark || entry.slug === 'arch-agency');
+  const edition = t.edition;
   const devSwitch = import.meta.env.DEV && DEV_BOARDS.length > 0;
   return (
     <>
-      {!phone && (
+      {!edition && !phone && (
         <nav className="rail fixed left-0 top-0 bottom-0 z-40 border-r hair bg-paper flex flex-col items-center" aria-label="Board">
           <div className="h-14 w-full flex items-center justify-center border-b hair">
             <span className="h-8 w-8 rounded-[9px] inline-flex items-center justify-center font-display text-[15px]" style={{ background: 'var(--accent)', color: 'var(--accent-ink)', fontWeight: 600 }}>{wordmark.slice(0, 1)}</span>
@@ -398,13 +413,28 @@ function Chrome({ view, go, wordmark, logo, live = false }: { view: View; go: (v
         </nav>
       )}
 
-      <header className="sticky top-0 z-30 h-14 bg-paper border-b hair md:pl-[var(--rail)]">
+      <header className="board-header sticky top-0 z-30 h-14 bg-paper border-b hair md:pl-[var(--rail)]">
         <div className="h-full px-4 sm:px-8 flex items-center gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          {edition ? (
+            <button type="button" onClick={() => go('home')} className="board-logo" aria-label={t.name + ' home'}>
+              <img src={edition === 'rise' ? riseLogo : swishLogo} alt={t.name} />
+            </button>
+          ) : <div className="flex items-center gap-2.5 min-w-0">
             {showLogo && <img src={logo} alt="" onError={() => setLogoBad(true)} className="h-7 w-7 rounded-[7px] object-cover" />}
             <span className="font-display text-head text-[18px] truncate" style={{ fontWeight: 500, letterSpacing: '-0.01em' }}>{wordmark}</span>
             <span className="text-[13px] text-mute max-md:hidden">Content board</span>
-          </div>
+          </div>}
+          {edition && !phone && (
+            <nav aria-label="Board" className="board-links">
+              {[...VIEWS, ...FOOT].map(({ id, label, Icon }) => (
+                <button type="button" key={id} aria-current={view === id ? 'page' : undefined}
+                  onClick={() => go(id)} data-testid={`nav-${id}`}>
+                  {view === id && <motion.span className="board-current" layoutId="board-current" transition={SPRING} />}
+                  <Icon size={16} strokeWidth={1.8} />{label}
+                </button>
+              ))}
+            </nav>
+          )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3 min-w-0">
             {devSwitch && (
               <label className="relative inline-flex items-center gap-2">
@@ -421,12 +451,12 @@ function Chrome({ view, go, wordmark, logo, live = false }: { view: View; go: (v
       </header>
 
       {phone && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 bg-paper border-t hair pb-[env(safe-area-inset-bottom)]" aria-label="Board">
+        <nav className="phone-nav fixed bottom-0 inset-x-0 z-40 bg-paper border-t hair pb-[env(safe-area-inset-bottom)]" aria-label="Board">
           <div className="grid grid-cols-5">
-            {VIEWS.map(({ id, label, Icon }) => (
+            {(edition ? [...VIEWS, ...FOOT] : VIEWS).map(({ id, label, Icon }) => (
               <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined}
                 className={`relative h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${view === id ? 'text-ink' : 'text-mute'}`}>
-                {view === id && <motion.span layoutId="tab-bar" className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-accent" transition={SPRING} />}
+                {view === id && <motion.span layoutId="tab-bar" className={edition ? 'phone-current' : 'absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-accent'} transition={SPRING} />}
                 <Icon size={20} strokeWidth={1.6} />
                 {label}
               </button>

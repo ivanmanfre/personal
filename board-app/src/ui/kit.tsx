@@ -106,7 +106,7 @@ export function Avatar({ name, src, size = 36, tone = 'wash' }: { name: string; 
 }
 
 /* Right drawer on desktop, bottom sheet on phone. */
-export function Sheet({ open, onClose, title, eyebrow, children, width = 520 }: { open: boolean; onClose: () => void; title: ReactNode; eyebrow?: ReactNode; children: ReactNode; width?: number }) {
+export function Sheet({ open, onClose, title, eyebrow, children, width = 520, postLayout = false }: { postLayout?: boolean; open: boolean; onClose: () => void; title: ReactNode; eyebrow?: ReactNode; children: ReactNode; width?: number }) {
   const phone = useIsPhone();
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -160,26 +160,26 @@ export function Sheet({ open, onClose, title, eyebrow, children, width = 520 }: 
             aria-modal
             aria-label={typeof title === 'string' ? title : undefined}
             aria-labelledby={typeof title === 'string' ? undefined : 'sheet-title'}
-            className={`absolute bg-paper flex flex-col outline-none ${phone ? 'left-0 right-0 bottom-0 rounded-t-[18px] border-t' : 'top-0 right-0 bottom-0 border-l'} hair`}
-            style={phone ? { maxHeight: '88dvh' } : { width: `min(${width}px, 100vw)` }}
+            className={`absolute bg-paper flex flex-col outline-none ${postLayout ? 'post-sheet' : ''} ${phone ? 'left-0 right-0 bottom-0 rounded-t-[18px] border-t' : 'top-0 right-0 bottom-0 border-l'} hair`}
+            style={phone ? { maxHeight: postLayout ? '100dvh' : '88dvh' } : { width: `min(${width}px, 100vw)` }}
             initial={reduce ? { opacity: 0 } : off}
             animate={reduce ? { opacity: 1 } : { x: 0, y: 0 }}
             exit={reduce ? { opacity: 0 } : off}
             transition={SOFT}
-            drag={phone && !reduce ? 'y' : false}
+            drag={phone && !reduce && !postLayout ? 'y' : false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose(); }}
           >
-            {phone && <div className="flex justify-center pt-2.5 pb-1"><span className="block h-1 w-10 rounded-full bg-line-bold" /></div>}
-            <div className={`flex items-start justify-between gap-4 ${phone ? 'px-5 pt-2 pb-4' : 'px-7 pt-7 pb-5'} border-b hair`}>
+            {phone && !postLayout && <div className="flex justify-center pt-2.5 pb-1"><span className="block h-1 w-10 rounded-full bg-line-bold" /></div>}
+            <div className={`flex items-start justify-between gap-4 ${postLayout ? 'post-sheet-title' : ''} ${phone ? 'px-5 pt-2 pb-4' : 'px-7 pt-7 pb-5'} border-b hair`}>
               <div className="min-w-0">
                 {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
                 <h2 id="sheet-title" className="display text-[24px] sm:text-[26px] break-words">{title}</h2>
               </div>
               <button onClick={onClose} aria-label="Close" className="btn btn-outline btn-sm !px-0 w-9 shrink-0"><X size={16} strokeWidth={1.75} /></button>
             </div>
-            <div className={`flex-1 overflow-y-auto overscroll-contain scroll-quiet ${phone ? 'px-5 pb-8' : 'px-7 pb-10'}`}>{children}</div>
+            <div className={`flex-1 overflow-y-auto overscroll-contain scroll-quiet ${postLayout ? 'post-sheet-body' : ''} ${phone ? 'px-5 pb-8' : 'px-7 pb-10'}`}>{children}</div>
           </motion.div>
         </div>
       )}
@@ -244,7 +244,7 @@ export function Fold({ id, title, summary, open, onToggle, children, hovered, on
 export function Toaster() {
   const { toasts, dismiss } = useLocal();
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-[90] flex flex-col items-center gap-2 px-4 bottom-[84px] md:bottom-6" aria-live="polite">
+    <div className="board-toasts pointer-events-none fixed inset-x-0 z-[90] flex flex-col items-center gap-2 px-4 bottom-[84px] md:bottom-6" aria-live="polite">
       <AnimatePresence>
         {toasts.map(t => (
           <motion.div

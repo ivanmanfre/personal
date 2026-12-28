@@ -142,14 +142,14 @@ function Viewers({ r }: { r: ContentPost }) {
   );
 }
 
-function Detail({ r, m }: { r: ContentPost; m: Model }) {
+export function Detail({ r, m, onOpenPost }: { r: ContentPost; m: Model; onOpenPost?: () => void }) {
   const { openPost } = useNav();
   const facts: [string, string][] = [];
   const icp = m.content.icp;
   if (icp && r.icp) facts.push([icp.mode === 'owners' ? 'Store owners among engagers' : 'Engagers who fit your buyer', `${r.icp.n} of ${r.icp.of}`]);
   const icpN = r.people?.filter(p => p.icp).length || 0;
   if (r.people) facts.push(['Ideal customers among them', fmtInt(icpN)]);
-  facts.push(['Profile views', fmtInt(r.profileViews)]);
+  facts.push(['Profile views', r.profileViewsKnown === false || !r.measured ? 'Not reported' : fmtInt(r.profileViews)]);
   if (r.reached) facts.push(['People reached', fmtInt(r.reached)]);
   if (r.outPct != null) facts.push(['Outside your network', `${r.outPct}%`]);
   facts.push(['Reposts', fmtInt(r.reposts)]);
@@ -196,7 +196,7 @@ function Detail({ r, m }: { r: ContentPost; m: Model }) {
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {r.postId && <button className="btn btn-outline btn-sm" onClick={() => openPost(r.postId!)}>Open the post</button>}
+        {r.postId && <button className="btn btn-outline btn-sm" onClick={onOpenPost || (() => openPost(r.postId!))}>Open the post</button>}
         {r.url && <a className="btn btn-text btn-sm" href={r.url} target="_blank" rel="noreferrer">On LinkedIn <ExternalLink size={13} /></a>}
       </div>
       <p className="sr-only">{fmtWhen(r.at, m.theme.tz).day}</p>

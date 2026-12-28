@@ -5,6 +5,8 @@ import type { Model, Post } from '../data/model';
 import { fmtWhen } from '../data/model';
 import { lineKey, pinsOf, reviewOf } from '../data/review';
 import { useLocal } from '../data/store';
+import { Artwork, type Annotation } from './Artwork';
+import { videoTime, type NoteTarget } from '../data/feedback';
 import { useAuth } from '../data/auth';
 import { Avatar, LmTag } from './kit';
 import { SignInForm } from './SignIn';
@@ -22,9 +24,10 @@ export const charCount = (s: string) => [...s].length;
      with its changes marked (removed words struck through, added words tinted) or the final text alone.
      Line notes keep their numbered pin on the line they were written on, also when that line was reworded
      or removed. `active` is the pin a thread beside the post points at: `l<line>` or `d<removed line>`. */
-export function LinkedInPost({ post, model, notes = false, compact = false, editing = false, onEditDone, active = null, onLineMarker, changes = false }: {
+export function LinkedInPost({ post, model, notes = false, compact = false, editing = false, onEditDone, active = null, onLineMarker, changes = false, onAnnotate, onMedia }: {
   post: Post; model: Model; notes?: boolean; compact?: boolean;
   editing?: boolean; onEditDone?: () => void;
+  onAnnotate?: (index: number) => void; onMedia?: (target: NoteTarget) => void;
   active?: string | null; onLineMarker?: (noteId: string) => void; changes?: boolean;
 }) {
   const { local, addNote, bodyOf, saveEdit, isResolved, model: mv } = useLocal();
@@ -43,8 +46,11 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
   const [draft, setDraft] = useState('');
   const [needIn, setNeedIn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const [slide, setSlide] = useState(0);
+  const annotation = onMedia && !editing ? { postId: post.id, comment: onMedia, open: onLineMarker } : undefined;
   const ta = useRef<HTMLTextAreaElement>(null);
-  const edited = (local.edits[post.id] != null && local.edits[post.id] !== post.body) || model.activity.some(a => a.action === 'edit_copy' && a.ref === post.id);
+  const edited = local.edits[post.id] != null || model.activity.some(a => a.action === 'edit_copy' && a.ref === post.id);
 
   useEffect(() => { setOpenLine(null); setDraft(''); setNeedIn(false); setShowCh(true); }, [post.id]);
   useEffect(() => { if (openLine != null) ta.current?.focus(); }, [openLine]);
@@ -79,13 +85,17 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
   const row = (i: number, content: ReactNode, k: number) => {
             const key = `l${i}`;
             const lineNotes = notesAt(key);
+            const annotate = () => {
+              if (onAnnotate) { onAnnotate(i); return; }
+              setOpenLine(openLine === i ? null : i); setDraft(''); setNeedIn(false);
+            };
             const isOpen = openLine === i;
             const lit = isOpen || active === key;
             return (
               <div key={k} className="relative">
                 <div
                   className={`li-line group relative -mx-2 px-2 rounded-[4px] ${notes ? 'cursor-text' : ''} ${lit ? 'li-line-on' : ''} ${lineNotes.length ? 'li-line-noted' : ''}`}
-                  onClick={notes ? () => { setOpenLine(isOpen ? null : i); setDraft(''); setNeedIn(false); } : undefined}
+                  onClick={notes ? () => { if (window.getSelection()?.isCollapsed !== false) annotate(); } : undefined}
                   data-line={i}
                   data-anchor={key}
                 >
@@ -93,7 +103,7 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
                     <button
                       type="button"
                       aria-label={`Leave a note on line ${i + 1}`}
-                      onClick={e => { e.stopPropagation(); setOpenLine(i); setDraft(''); setNeedIn(false); }}
+                      onClick={e => { e.stopPropagation(); annotate(); }}
                       className="li-plus absolute top-0 -left-[34px] h-[20px] w-[20px] rounded-full inline-flex items-center justify-center"
                     >
                       <Plus size={13} strokeWidth={2.5} />
@@ -176,7 +186,7 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
           return r;
         }} />
       ) : (
-        <div className={`px-4 pb-3 text-[14px] leading-[20px] ${compact ? 'max-h-[340px] overflow-hidden' : ''}`}>
+        <div className={`li-copy px-4 pb-3 text-[14px] leading-[20px] ${compact ? 'max-h-[340px] overflow-hidden' : ''}`}>
           {review
             ? (() => {
                 let gap = false;
@@ -204,15 +214,27 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
         </div>
       )}
 
+      {onMedia && !editing && (post.image || post.videoUrl) && (
+        <div className="artwork-note" data-testid="media-note">
+          {!post.videoUrl && <span>Tap the artwork to pin a note</span>}
+          <button onClick={() => {
+            video.current?.pause();
+            onMedia({ media: post.videoUrl ? videoTime(video.current?.currentTime || 0) : post.images.length > 1 ? 'On slide ' + (slide + 1) : 'On the image' });
+          }}><MessageCircle size={14}/>
+            {post.videoUrl ? 'Comment at current time' : post.images.length > 1 ? 'Comment on slide ' + (slide + 1) : 'Comment on image'}
+          </button>
+        </div>
+      )}
       {post.videoUrl ? (
         <div className="relative border-t bg-black" style={{ borderColor: '#EBE9E4' }}>
-          <video src={post.videoUrl} poster={post.image} controls playsInline preload="metadata" className="block w-full h-auto max-h-[78vh] bg-black" data-testid="post-video" />
+          <video ref={video} src={post.videoUrl} poster={post.image} controls playsInline preload="metadata" className="block w-full h-auto max-h-[78vh] bg-black" data-testid="post-video" />
         </div>
       ) : post.image && (post.images.length > 1
-        ? <Slides images={post.images} />
+        ? <Slides images={post.images} onSlide={setSlide} annotation={annotation}/>
         : (
           <div className="relative border-t" style={{ borderColor: '#EBE9E4' }}>
-            <img src={post.image} alt="" className="w-full h-auto" loading="lazy" />
+            {annotation ? <Artwork src={post.image} label="On the image" alt={post.title} annotation={annotation} lazy/> :
+              <img src={post.image} alt="" className="w-full h-auto" loading="lazy" />}
           </div>
         ))}
 
@@ -338,7 +360,8 @@ function Editor({ initial, onSave, onCancel }: { initial: string; onSave: (s: st
 
 /* Carousel slides: native scroll-snap track, so touch swipe and trackpad scroll work as in the feed;
    arrow buttons for a mouse; the counter follows the slide in view. Left/right keys stay with the review. */
-function Slides({ images }: { images: string[] }) {
+function Slides({ images, onSlide, annotation }: { images: string[]; annotation?: Annotation; onSlide: (n: number) => void }) {
+  const reduce = useReducedMotion();
   const track = useRef<HTMLDivElement | null>(null);
   const [i, setI] = useState(0);
   const n = images.length;
@@ -346,13 +369,13 @@ function Slides({ images }: { images: string[] }) {
     const el = track.current;
     if (!el) return;
     const t = Math.max(0, Math.min(n - 1, to));
-    el.scrollTo({ left: t * el.clientWidth, behavior: 'smooth' });
+    el.scrollTo({ left: t * el.clientWidth, behavior: reduce ? 'instant' : 'smooth' });
   };
   const onScroll = () => {
     const el = track.current;
     if (!el || !el.clientWidth) return;
     const at = Math.round(el.scrollLeft / el.clientWidth);
-    setI(p => (p === at ? p : at));
+    setI(at); onSlide(at);
   };
   const btn = 'absolute top-1/2 -translate-y-1/2 h-9 w-9 rounded-full inline-flex items-center justify-center shadow-md transition-opacity';
   return (
@@ -363,15 +386,18 @@ function Slides({ images }: { images: string[] }) {
         className="flex overflow-x-auto snap-x snap-mandatory"
         style={{ scrollbarWidth: 'none', overscrollBehaviorX: 'contain' }}
       >
-        {images.map((src, k) => (
+        {images.map((src, k) => annotation ?
+          <div key={src + k} className="w-full min-w-0 shrink-0 snap-start snap-always self-start">
+            <Artwork src={src} label={'On slide ' + (k + 1)} alt={'Slide ' + (k + 1) + ' of ' + n} annotation={annotation} lazy={k > 1}/>
+          </div> : (
           <img key={src + k} src={src} alt={`Slide ${k + 1} of ${n}`} className="w-full h-auto shrink-0 snap-start snap-always self-start" loading={k < 2 ? 'eager' : 'lazy'} draggable={false} />
         ))}
       </div>
       <span className="absolute top-2.5 right-2.5 rounded-full px-2 h-6 inline-flex items-center text-[12px] font-semibold tnum" style={{ background: 'rgba(0,0,0,0.65)', color: '#fff' }}>{i + 1} / {n}</span>
-      <button type="button" aria-label="Previous slide" onClick={() => go(i - 1)} className={`${btn} left-2.5 ${i === 0 ? 'opacity-0 pointer-events-none' : ''}`} style={{ background: 'rgba(255,255,255,0.92)', color: '#111' }}>
+      <button type="button" disabled={i === 0} aria-label="Previous slide" onClick={() => go(i - 1)} className={`${btn} left-2.5 ${i === 0 ? 'opacity-0 pointer-events-none' : ''}`} style={{ background: 'rgba(255,255,255,0.92)', color: '#111' }}>
         <ChevronLeft size={18} />
       </button>
-      <button type="button" aria-label="Next slide" onClick={() => go(i + 1)} className={`${btn} right-2.5 ${i === n - 1 ? 'opacity-0 pointer-events-none' : ''}`} style={{ background: 'rgba(255,255,255,0.92)', color: '#111' }}>
+      <button type="button" disabled={i === n - 1} aria-label="Next slide" onClick={() => go(i + 1)} className={`${btn} right-2.5 ${i === n - 1 ? 'opacity-0 pointer-events-none' : ''}`} style={{ background: 'rgba(255,255,255,0.92)', color: '#111' }}>
         <ChevronRight size={18} />
       </button>
     </div>

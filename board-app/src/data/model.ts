@@ -90,6 +90,7 @@ export function parseNote(raw: string): { quote?: string; occ?: number; text: st
 }
 
 export type Model = {
+  asOf: Date;
   slug: string;
   theme: Theme;
   company: string;
@@ -449,7 +450,7 @@ export function buildModel(slug: string, raw: Raw, now = new Date()): Model {
   const people = [...seen.values()].sort((a, b) => b.when.localeCompare(a.when));
 
   return {
-    slug, theme, company: b.company_name || theme.name,
+    asOf: now, slug, theme, company: b.company_name || theme.name,
     wordmark: b.brand?.wordmark || b.company_name || theme.name,
     founder: { name: b.founder?.name || '', first: b.founder?.first_name || '', headline: b.founder?.headline || '', avatar: b.founder?.avatar_url },
     logo: b.brand?.logo_dark || b.logo_url,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarClock, CircleCheck, ExternalLink, Image as ImageIcon, PenLine, RotateCcw, Undo2 } from 'lucide-react';
 import type { Model, PostStatus } from '../data/model';
 import { addDays, dayKey, fmtDay, fmtWeekday, fmtWhen, sourceLinkLabel, wallTime, wallToUtc } from '../data/model';
@@ -8,8 +8,11 @@ import { plural } from '../data/copy';
 import { useLocal } from '../data/store';
 import { PeopleList } from '../screens/Outreach';
 import { LinkedInPost } from './LinkedInPost';
-import { Sheet } from './kit';
+import { Sheet, useIsPhone } from './kit';
 import { Comments } from './Comments';
+import { DiscussionTabs } from './discussion';
+import { useDiscussion } from './useDiscussion';
+import { Sunrise } from './BoardArt';
 import { useNav } from './nav';
 import type { PeopleKind } from './nav';
 
@@ -60,13 +63,22 @@ export function PeopleSheet({ m, kind, onClose }: { m: Model; kind: PeopleKind |
   );
 }
 
-export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m: Model; postId: string | null; edit?: boolean; onClose: () => void; onReview: (id: string) => void }) {
+export function PostSheet({ m, postId, edit: editStart, comments, onClose, onReview }: { m: Model; postId: string | null; edit?: boolean; comments?: boolean; onClose: () => void; onReview: (id: string) => void }) {
   const { statusOf, approve, unapprove, pull, unpull, restore, local, canAct, canApprove, reschedule, setPhoto } = useLocal();
   const { go } = useNav();
   const photos = usePhotos(m.slug);
+  const layout = useRef<HTMLDivElement>(null);
+  const d = useDiscussion(postId || '', layout, comments);
+  const branded = !!m.theme.edition;
+  const phone = useIsPhone();
+  const preview = useRef<HTMLDivElement>(null);
   const post = m.posts.find(p => p.id === postId) || null;
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<null | 'move' | 'photo'>(null);
+  // These controls are at the bottom of long posts on mobile. Reveal their panel immediately.
+  useEffect(() => {
+    if (phone && branded && (panel || editing)) preview.current?.scrollTo({ top: 0 });
+  }, [phone, branded, panel, editing]);
   const [day, setDay] = useState('');
   const [time, setTime] = useState('09:00');
   const [line, setLine] = useState<string | null>(null);
@@ -119,65 +131,80 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
   })();
   const nextOpenLabel = nextOpen ? (() => { const w = fmtWhen(nextOpen, tz); return `${w.day}, ${w.time} ${m.theme.tzLabel}`; })() : '';
 
+  const mobileSchedule = phone && m.theme.edition === 'rise' && canEdit && !editing;
+  const dock = mobileSchedule && !panel;
+  const picking = mobileSchedule && panel === 'move';
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2" data-testid="drawer-actions">
+      {s === 'needs_ok' && canApprove && !editing && (
+        <>
+          <button className="btn btn-primary" onClick={() => approve(post.id)} data-testid="drawer-approve">Approve</button>
+          <button className="btn btn-outline" onClick={() => onReview(post.id)}>Review with line notes</button>
+        </>
+      )}
+      {s === 'approved' && (
+        <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-wash text-[14px] min-w-0 flex-1">
+          <CircleCheck size={17} className="text-accent-fg shrink-0" />
+          <span className="font-semibold text-accent-fg">Approved</span>
+          <span className="text-soft truncate flex-1 min-w-0 max-sm:hidden">· goes into the next open slot</span>
+          {post.status === 'needs_ok' && local.approved[post.id] && <button className="btn btn-text btn-sm ml-auto" onClick={() => unapprove(post.id)}><Undo2 size={14} /> Undo</button>}
+        </div>
+      )}
+      {canEdit && !editing && <button className="btn btn-outline" onClick={() => setEditing(true)} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
+      {(s === 'scheduled' || s === 'buffer') && canEdit && !editing && <button className="btn btn-outline" aria-expanded={panel === 'move'} onClick={openMove} data-testid="drawer-move"><CalendarClock size={15} /> {s === 'buffer' ? 'Schedule' : 'Move'}</button>}
+      {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => setPanel(p => (p === 'photo' ? null : 'photo'))} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
+      {(s === 'buffer' || s === 'scheduled') && m.theme.mode === 'buffer' && canAct && !editing && <button className="btn btn-text" onClick={() => pull(post.id)} data-testid="drawer-pull">Pull</button>}
+      {s === 'archived' && pulled && (
+        <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-sunk text-[14px] min-w-0 flex-1" data-testid="pulled-receipt">
+          <span className="font-semibold text-ink">Pulled</span>
+          <span className="text-soft truncate flex-1 min-w-0">· this one stays off LinkedIn</span>
+          {pulled === 'pending' && <button className="btn btn-text btn-sm ml-auto" onClick={() => unpull(post.id)}><Undo2 size={14} /> Undo</button>}
+        </div>
+      )}
+      {s === 'archived' && !pulled && canAct && <button className="btn btn-outline" onClick={() => restore(post.id)} data-testid="drawer-restore"><RotateCcw size={15} /> Restore</button>}
+      {s === 'live' && liveUrl && (
+        <a className="btn btn-outline" href={liveUrl} target="_blank" rel="noreferrer">Open on LinkedIn <ExternalLink size={14} /></a>
+      )}
+    </div>
+  );
+
   return (
-    <Sheet open={!!postId} onClose={onClose} width={1040}
+    <Sheet open={!!postId} onClose={onClose} width={branded ? 1176 : 1040} postLayout={branded}
       eyebrow={<>{late ? `Not out yet · was due ${when}` : <>{STATUS_LABEL(s, m)}{when && s !== 'archived' ? ` · ${when}` : ''}</>}</>}
-      title={<span className="clamp-2">{post.title}</span>}>
-      <div className="pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start">
-          <div className="flex flex-wrap items-center gap-2" data-testid="drawer-actions">
-            {s === 'needs_ok' && canApprove && (
-              <>
-                <button className="btn btn-primary" onClick={() => approve(post.id)} data-testid="drawer-approve">Approve</button>
-                <button className="btn btn-outline" onClick={() => onReview(post.id)}>Review with line notes</button>
-              </>
-            )}
-            {s === 'approved' && (
-              <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-wash text-[14px] min-w-0 flex-1">
-                <CircleCheck size={17} className="text-accent-fg shrink-0" />
-                <span className="font-semibold text-accent-fg">Approved</span>
-                <span className="text-soft truncate flex-1 min-w-0 max-sm:hidden">· goes into the next open slot</span>
-                {post.status === 'needs_ok' && local.approved[post.id] && <button className="btn btn-text btn-sm ml-auto" onClick={() => unapprove(post.id)}><Undo2 size={14} /> Undo</button>}
-              </div>
-            )}
-            {canEdit && !editing && <button className="btn btn-outline" onClick={() => setEditing(true)} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
-            {(s === 'scheduled' || s === 'buffer') && canEdit && !editing && <button className="btn btn-outline" aria-expanded={panel === 'move'} onClick={openMove} data-testid="drawer-move"><CalendarClock size={15} /> {s === 'buffer' ? 'Schedule' : 'Move'}</button>}
-            {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => setPanel(p => (p === 'photo' ? null : 'photo'))} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
-            {(s === 'buffer' || s === 'scheduled') && m.theme.mode === 'buffer' && canAct && !editing && <button className="btn btn-text" onClick={() => pull(post.id)} data-testid="drawer-pull">Pull</button>}
-            {s === 'archived' && pulled && (
-              <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-sunk text-[14px] min-w-0 flex-1" data-testid="pulled-receipt">
-                <span className="font-semibold text-ink">Pulled</span>
-                <span className="text-soft truncate flex-1 min-w-0">· this one stays off LinkedIn</span>
-                {pulled === 'pending' && <button className="btn btn-text btn-sm ml-auto" onClick={() => unpull(post.id)}><Undo2 size={14} /> Undo</button>}
-              </div>
-            )}
-            {s === 'archived' && !pulled && canAct && <button className="btn btn-outline" onClick={() => restore(post.id)} data-testid="drawer-restore"><RotateCcw size={15} /> Restore</button>}
-            {s === 'live' && liveUrl && (
-              <a className="btn btn-outline" href={liveUrl} target="_blank" rel="noreferrer">Open on LinkedIn <ExternalLink size={14} /></a>
-            )}
-          </div>
+      title={<><span className="clamp-2">{post.title}</span>{m.theme.edition === 'rise' && <Sunrise/>}</>}>
+      {branded && <DiscussionTabs d={d}/>}
+      <div ref={layout} data-chat={d.chat} className={branded ? "post-split" : "pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8"}>
+        <div ref={preview} className={branded ? "sheet-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
+          {!dock && !picking && actions}
 
           {panel === 'move' && (
             <div className="rounded-[14px] border hair p-4" data-testid="move-panel">
-              <div className="eyebrow mb-3">{s === 'buffer' ? 'Schedule for' : 'Move to'} · {m.theme.tzLabel === 'PT' ? 'Pacific time' : m.theme.tzLabel === 'UK' ? 'UK time' : `${m.theme.tzLabel} time`}</div>
+              {picking ? <div className="move-heading">
+                <strong>{fmtDay(today)} – {fmtDay(moveDays[13])}</strong>
+                <button type="button" onClick={() => setPanel(null)}>Cancel</button>
+              </div> : <div className="eyebrow mb-3">{s === 'buffer' ? 'Schedule for' : 'Move to'} · {m.theme.tzLabel === 'PT' ? 'Pacific time' : m.theme.tzLabel === 'UK' ? 'UK time' : `${m.theme.tzLabel} time`}</div>}
               {nextOpen && !(post.scheduledAt && new Date(nextOpen).getTime() === new Date(post.scheduledAt).getTime()) && (
-                <button className="btn btn-outline btn-sm mb-3" onClick={() => { reschedule(post.id, nextOpen, nextOpenLabel, verb); setPanel(null); }} data-testid="move-next-open">
-                  <CalendarClock size={14} /> Next open weekday · {nextOpenLabel}
+                <button className="btn btn-outline btn-sm mb-3" onClick={() => {
+                  if (picking) { setDay(dayKey(nextOpen, tz)); return; }
+                  reschedule(post.id, nextOpen, nextOpenLabel, verb); setPanel(null);
+                }} data-testid="move-next-open">
+                  <CalendarClock size={15} /> {picking ? 'Select next opening · ' + fmtDay(dayKey(nextOpen, tz)) : 'Next open weekday · ' + nextOpenLabel}
                 </button>
               )}
-              <div className="flex flex-wrap gap-1.5">
+              <div className={picking ? 'move-calendar' : 'flex flex-wrap gap-1.5'}>
                 {moveDays.map(d => (
-                  <button key={d} aria-pressed={day === d} className={`btn btn-sm relative ${day === d ? 'btn-primary' : 'btn-outline'}`} onClick={() => setDay(d)} data-testid="move-day">
-                    {d === today ? 'Today' : `${fmtWeekday(d)} ${Number(d.slice(8))}`}
-                    {busyDays.has(d) && <span className="absolute top-1 right-1.5 h-1.5 w-1.5 rounded-full" style={{ background: day === d ? 'var(--accent-ink)' : 'var(--accent)' }} aria-label="already has a post" />}
+                  <button key={d} aria-pressed={day === d} className={picking ? 'relative' : `btn btn-sm relative ${day === d ? 'btn-primary' : 'btn-outline'}`} onClick={() => setDay(d)} data-testid="move-day"
+                    aria-label={picking ? (d === today ? 'Today, ' : '') + fmtWeekday(d) + ' ' + fmtDay(d) + (busyDays.has(d) ? ', already has a post' : '') : undefined}>
+                    {picking ? <><span>{fmtWeekday(d)[0]}</span><b>{Number(d.slice(8))}</b></> : d === today ? 'Today' : `${fmtWeekday(d)} ${Number(d.slice(8))}`}
+                    {busyDays.has(d) && <span className="busy-day absolute top-1 right-1.5 h-1.5 w-1.5 rounded-full" style={{ background: day === d ? 'var(--accent-ink)' : 'var(--accent)' }} aria-label="already has a post" />}
                   </button>
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <label className="text-[13px] text-soft inline-flex items-center gap-2">Other date
+                <label className="text-[13px] text-soft inline-flex items-center gap-2">{picking ? 'Date' : 'Other date'}
                   <input type="date" min={today} max={addDays(today, 365)} value={day} onChange={e => e.target.value && setDay(e.target.value)} className="h-9 rounded-full border hair bg-paper px-3 text-[13.5px] text-ink tnum" data-testid="move-date" />
                 </label>
-                <label className="text-[13px] text-soft inline-flex items-center gap-2">Time
+                <label className="text-[13px] text-soft inline-flex items-center gap-2">Time{picking && ' (' + m.theme.tzLabel + ')'}
                   <input type="time" step={900} value={time} onChange={e => setTime(e.target.value)} className="h-9 rounded-full border hair bg-paper px-3 text-[13.5px] text-ink tnum" data-testid="move-time" />
                 </label>
                 <button className="btn btn-primary btn-sm" disabled={!target || past || same} style={!target || past || same ? { opacity: 0.45 } : undefined}
@@ -185,7 +212,7 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
                   {s === 'buffer' ? (target ? `Schedule for ${targetLabel}` : 'Schedule') : (target ? `Move to ${targetLabel}` : 'Move')}
                 </button>
               </div>
-              <p className="mt-2 text-[12px] text-mute">{past ? 'That time has already passed. Pick a later one.' : busyDays.size ? 'A dot means another post already goes out that day.' : ''}</p>
+              <p className="mt-2 text-[12px] text-mute">{past ? 'That time has already passed. Pick a later one.' : busyDays.size ? 'A dot marks a day with a scheduled post.' : ''}</p>
             </div>
           )}
 
@@ -196,8 +223,8 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
           {row && row.measured && (
             <div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4">
-                {([['Impressions', row.impressions], ['Reactions', row.reactions], ['Comments', row.comments], ['Profile views', row.profileViews]] as const).map(([k, v]) => (
-                  <div key={k} className="stat !py-0.5 !pl-3.5"><div className="numeral text-[28px]">{fmtInt(v)}</div><div className="text-[12.5px] text-mute mt-1.5">{k}</div></div>
+                {([['Impressions', row.impressions], ['Reactions', row.reactions], ['Comments', row.comments], ['Profile views', row.profileViewsKnown === false ? null : row.profileViews]] as const).map(([k, v]) => (
+                  <div key={k} className="stat !py-0.5 !pl-3.5"><div className="numeral text-[28px]">{v == null ? <span aria-label="Not reported">–</span> : fmtInt(v)}</div><div className="text-[12.5px] text-mute mt-1.5">{k}</div></div>
                 ))}
               </div>
               <p className="mt-3 text-[12.5px] text-mute">
@@ -211,17 +238,23 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
           )}
           {s === 'live' && (!row || !row.measured) && <p className="text-[13px] text-mute">LinkedIn numbers for this post are not in yet.</p>}
 
-          <LinkedInPost post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} active={line} changes onLineMarker={setFocusNote} />
+          <LinkedInPost key={post.id} post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} changes
+            active={branded ? d.active : line} onLineMarker={branded ? d.openThread : setFocusNote} notes={branded && !editing}
+            onAnnotate={branded ? i => d.note(post, i) : undefined} onMedia={branded ? d.media : undefined} />
 
-          <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">
-            {post.source && <div><dt className="text-[12px] text-mute">Where it came from</dt><dd className="text-[14px] text-ink mt-0.5">{post.source}{post.sourceUrl && <a className="link !text-[13px] block mt-1" href={post.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(post.sourceUrl)}</a>}</dd></div>}
-            {post.topic && <div><dt className="text-[12px] text-mute">Topic</dt><dd className="text-[14px] text-ink mt-0.5">{post.topic}</dd></div>}
-            <div><dt className="text-[12px] text-mute">Format</dt><dd className="text-[14px] text-ink mt-0.5">{[post.format, post.angle].filter(Boolean).join(' · ')}</dd></div>
-          </dl>
+          {m.reviewMode && m.theme.mode !== 'buffer' && (
+            <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">
+              {post.source && <div><dt className="text-[12px] text-mute">Where it came from</dt><dd className="text-[14px] text-ink mt-0.5">{post.source}{post.sourceUrl && <a className="link !text-[13px] block mt-1" href={post.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(post.sourceUrl)}</a>}</dd></div>}
+              {post.topic && <div><dt className="text-[12px] text-mute">Topic</dt><dd className="text-[14px] text-ink mt-0.5">{post.topic}</dd></div>}
+              <div><dt className="text-[12px] text-mute">Format</dt><dd className="text-[14px] text-ink mt-0.5">{[post.format, post.angle].filter(Boolean).join(' · ')}</dd></div>
+            </dl>
+          )}
         </div>
-        <aside className="min-w-0 hair max-lg:pt-6 max-lg:border-t lg:border-l lg:pl-8 lg:sticky lg:top-6 self-start">
-          <Comments post={post} m={m} onLine={setLine} focusNote={focusNote} onFocused={clearFocus} />
+        <aside className={branded ? "review-sidebar" : "min-w-0 hair max-lg:pt-6 max-lg:border-t lg:border-l lg:pl-8 lg:sticky lg:top-6 self-start"}>
+          <Comments key={post.id} post={post} m={m} discussion={branded ? d : undefined} onLine={branded ? d.setLine : setLine}
+            focusNote={branded ? d.focusNote : focusNote} onFocused={branded ? d.clearFocus : clearFocus} />
         </aside>
+        {dock && !d.chat && <div className="schedule-dock">{actions}</div>}
       </div>
     </Sheet>
   );

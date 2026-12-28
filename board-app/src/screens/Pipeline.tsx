@@ -10,6 +10,7 @@ import { TimeEdit, useCanRetime } from '../ui/TimeEdit';
 import { track } from '../data/track';
 import { PostCalendar } from './Calendar';
 import { PublishedPosts } from './Content';
+import { PostCollection } from './PostCollection';
 
 type As = 'board' | 'calendar' | 'published';
 const AS_KEY = 'board-posts-as';
@@ -124,8 +125,8 @@ export function Pipeline() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8 pt-6 sm:pt-8 pb-20">
-      <div className="eyebrow mb-2">{as === 'published' ? 'Out on LinkedIn, with their numbers' : as === 'calendar' ? 'Every post on its day' : buffer ? 'Everything lined up, in order' : 'From draft to scheduled'}</div>
+    <div className="posts-page mx-auto w-full max-w-[1240px] px-5 sm:px-8 pt-6 sm:pt-8 pb-20">
+      {!m.theme.edition && <div className="eyebrow mb-2">{as === 'published' ? 'Out on LinkedIn, with their numbers' : as === 'calendar' ? 'Every post on its day' : buffer ? 'Everything lined up, in order' : 'From draft to scheduled'}</div>}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mb-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <h1 className="display text-[28px] sm:text-[32px]">Posts</h1>
@@ -149,7 +150,9 @@ export function Pipeline() {
         </div>
       </div>
 
-      {as === 'published' ? <PublishedPosts /> : as === 'calendar' ? <PostCalendar /> : <>
+      {as === 'published' ? <PublishedPosts /> : as === 'calendar' ? <PostCalendar /> : m.theme.edition ? (
+        <PostCollection key={String(lmOnly && lmCount > 0)} leadMagnetsOnly={lmOnly && lmCount > 0} />
+      ) : <>
 
       {/* partition-bar move: one proportional strip, a label and count under each part */}
       {phone && (

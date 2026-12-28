@@ -6,6 +6,7 @@ import type { Comment, Model, Post, PostStatus } from './model';
 import { noteText, parseNote } from './model';
 import { api, errText, type Cred, type Res } from './api';
 import { track } from './track';
+import type { Draft } from './feedback';
 import type { BoardSession } from './session';
 
 export type EditEntry = { id: string; at: string; before: string; after: string; by: string };
@@ -25,7 +26,7 @@ type Local = {
   resolved: Record<string, boolean>;
 };
 
-type Toast = { id: number; text: string; kind: 'ok' | 'err' };
+type Toast = { id: number; text: string; kind: 'ok' | 'err'; operation?: string };
 
 export type Ctx = {
   /** The board as read from the server, with this tab's changes laid over it. */
@@ -39,8 +40,10 @@ export type Ctx = {
   canApprove: boolean;
   signedIn: boolean;
   me: string | null;
-  approve: (id: string) => void;
-  unapprove: (id: string) => void;
+  // Private to this board session. No comment text goes into localStorage.
+  feedbackDrafts: Map<string, Draft>;
+  approve: (id: string) => Promise<boolean>;
+  unapprove: (id: string) => Promise<boolean>;
   pull: (id: string) => void;
   unpull: (id: string) => void;
   restore: (id: string) => void;
@@ -64,6 +67,7 @@ const without = <T,>(o: Record<string, T>, k: string) => { const c = { ...o }; d
 const UNDO_MS = 6000;
 
 export function LocalProvider({ model: base, fetchedAt, cred, children }: { model: Model; fetchedAt: number; cred: Cred; children: ReactNode }) {
+  const [feedbackDrafts] = useState(() => new Map<string, Draft>());
   const [local, setLocal] = useState<Local>(EMPTY);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const seq = useRef(0);
@@ -74,9 +78,9 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
   const pullTimers = useRef<Record<string, number>>({});
   const chain = useRef<Record<string, Promise<unknown>>>({});
 
-  const push = useCallback((text: string, kind: Toast['kind']) => {
+  const push = useCallback((text: string, kind: Toast['kind'], operation?: string) => {
     const id = ++seq.current;
-    setToasts(t => [...t.filter(x => x.text !== text), { id, text, kind }].slice(-3));
+    setToasts(t => [...t.filter(x => x.text !== text), { id, text, kind, operation }].slice(-3));
     window.setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), kind === 'err' ? 9000 : 2600);
   }, []);
   const toast = useCallback((text: string) => push(text, 'ok'), [push]);
@@ -115,29 +119,36 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
     });
   }, [fetchedAt, base]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const report = useCallback((r: Res) => fail(errText(r.error)), [fail]);
+  const report = useCallback((r: Res, operation?: string) => push(errText(r.error), 'err', operation), [push]);
+  const retry = useCallback((operation: string) => {
+    setToasts(t => t.some(x => x.operation === operation) ? t.filter(x => x.operation !== operation) : t);
+  }, []);
 
   /* ---------- approve ---------- */
   const approve = useCallback((id: string) => {
+    retry('approve:' + id);
     setLocal(l => ({ ...l, approved: { ...l.approved, [id]: new Date().toISOString() } }));
     track('approve', id);
-    void inOrder(id, async () => {
+    return inOrder(id, async () => {
       const r = await api.approve(credRef.current, id);
       if (r.ok) ok(`approved:${id}`);
-      else { setLocal(l => ({ ...l, approved: without(l.approved, id) })); report(r); }
+      else { setLocal(l => ({ ...l, approved: without(l.approved, id) })); report(r, 'approve:' + id); }
+      return r.ok;
     });
-  }, [inOrder, report]);
+  }, [inOrder, report, retry]);
 
   const unapprove = useCallback((id: string) => {
+    retry('approve:' + id);
     let prev: string | undefined;
     setLocal(l => { prev = l.approved[id]; return { ...l, approved: without(l.approved, id) }; });
     track('approve', id, { undo: true });
-    void inOrder(id, async () => {
+    return inOrder(id, async () => {
       const r = await api.undoApprove(credRef.current, id);
       if (r.ok) ok(`approved:${id}`);
-      else { setLocal(l => ({ ...l, approved: { ...l.approved, [id]: prev || new Date().toISOString() } })); report(r); }
+      else { setLocal(l => ({ ...l, approved: { ...l.approved, [id]: prev || new Date().toISOString() } })); report(r, 'approve:' + id); }
+      return r.ok;
     });
-  }, [inOrder, report]);
+  }, [inOrder, report, retry]);
 
   /* ---------- pull (hide) ---------- */
   // The hide removes the post from the board for good, so the write waits out a short undo window.
@@ -227,6 +238,8 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
   const addComment = useCallback(async (ref: string, text: string, parent: string | null, labels: string[], sess?: BoardSession) => {
     const c = sess ? { ...credRef.current, session: sess } : credRef.current;
     if (!c.session?.token) return 'need_session' as const;
+    const operation = 'comment:' + ref + ':' + (parent || '');
+    retry(operation);
     const emails = labels.map(l => base.mentionables.find(x => x.label === l)?.email).filter((x): x is string => !!x);
     const tmp = 'tmp-' + uid();
     const nt = parseNote(text);
@@ -252,9 +265,9 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
       if (r.error === 'not_authenticated') fail(errText('not_authenticated'));
       return 'need_session' as const;
     }
-    report(r);
+    report(r, operation);
     return 'failed' as const;
-  }, [base, fail, report]);
+  }, [base, fail, report, retry]);
 
   const addNote = useCallback((postId: string, quote: string, text: string, sess?: BoardSession, occ?: number) => addComment(postId, noteText(quote, text, occ), null, [], sess), [addComment]);
 
@@ -290,7 +303,7 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
   const role = base.role;
   const canAct = role !== 'viewer';
   const value = useMemo<Ctx>(() => ({
-    model, local, toasts, toast, fail, dismiss,
+    model, local, feedbackDrafts, toasts, toast, fail, dismiss,
     canAct, canApprove: canAct && base.theme.mode !== 'buffer',
     signedIn: !!cred.session?.token, me: cred.session?.email || base.me,
     approve, unapprove, pull, unpull, restore, saveEdit, reschedule, setPhoto, addComment, addNote, resolveComment,
@@ -303,7 +316,7 @@ export function LocalProvider({ model: base, fetchedAt, cred, children }: { mode
     },
     bodyOf: p => local.edits[p.id] ?? p.body,
     isResolved: c => (c.id in local.resolved ? local.resolved[c.id] : !!c.resolvedAt),
-  }), [model, local, toasts, toast, fail, dismiss, canAct, base, cred.session, approve, unapprove, pull, unpull, restore, saveEdit, reschedule, setPhoto, addComment, addNote, resolveComment]);
+  }), [model, local, feedbackDrafts, toasts, toast, fail, dismiss, canAct, base, cred.session, approve, unapprove, pull, unpull, restore, saveEdit, reschedule, setPhoto, addComment, addNote, resolveComment]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

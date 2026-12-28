@@ -3,6 +3,7 @@ export type Mode = 'gatekeeper' | 'team' | 'buffer';
 
 export type Theme = {
   name: string;
+  edition?: 'rise' | 'swish';
   mode: Mode;
   tz: string;
   tzLabel: string;
@@ -25,13 +26,13 @@ export const THEMES: Record<string, Theme> = {
     head: '"DM Sans"', body: '"DM Sans"', fonts: 'family=DM+Sans:opsz,wght@9..40,300..700',
   },
   'risedtc-com': {
-    name: 'RISE DTC', mode: 'buffer', tz: 'America/Los_Angeles', tzLabel: 'PT', dark: true,
+    name: 'RISE DTC', edition: 'rise', mode: 'buffer', tz: 'America/Los_Angeles', tzLabel: 'PT', dark: true,
     accent: '#FFC71D', accentInk: '#111111', accentFg: '#FFC71D',
     head: 'Sora', body: 'Manrope', fonts: 'family=Sora:wght@300..700&family=Manrope:wght@300..800',
     billingPeriod: true,
   },
   'swishdm-live': {
-    name: 'SwishDM', mode: 'team', tz: 'Europe/London', tzLabel: 'UK', dark: false,
+    name: 'SwishDM', edition: 'swish', mode: 'team', tz: 'Europe/London', tzLabel: 'UK', dark: false,
     // White on this orange is 3.16:1; the brand guide puts navy text on orange.
     accent: '#FC5B06', accentInk: '#010D68', accentFg: '#C24603', headColor: '#010D68',
     head: 'Oswald', body: 'Lato', fonts: 'family=Oswald:wght@300..700&family=Lato:wght@300;400;700;900',
