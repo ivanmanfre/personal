@@ -1,4 +1,4 @@
-import { useCallback, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { quoteLine, type Draft, type NoteTarget } from '../data/feedback';
 import { useLocal } from '../data/store';
 import type { Post } from '../data/model';
@@ -7,9 +7,38 @@ export type Discussion = ReturnType<typeof useDiscussion>;
 
 export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>, comments = false) {
   const { feedbackDrafts, model, local, isResolved } = useLocal();
+  const visible = !!id && !!model.theme.edition;
+  useEffect(() => {
+    const view = window.visualViewport;
+    const dialog = root.current?.closest<HTMLElement>('[role="dialog"]');
+    if (!visible || !view || !dialog) return;
+    // Some mobile keyboards resize only the visual viewport. Leave pinch zoom native.
+    const fit = () => {
+      const inset = view.scale === 1 && view.height < window.innerHeight - 80;
+      dialog.toggleAttribute('data-keyboard', inset);
+      if (inset) {
+        dialog.style.setProperty('--visible-height', view.height + 'px');
+        dialog.style.setProperty('--visible-top', view.offsetTop + 'px');
+      } else {
+        dialog.style.removeProperty('--visible-height');
+        dialog.style.removeProperty('--visible-top');
+      }
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      dialog.removeAttribute('data-keyboard');
+      dialog.style.removeProperty('--visible-height');
+      dialog.style.removeProperty('--visible-top');
+    };
+  }, [visible, root]);
   const [tab, setTab] = useState<'comments' | 'history' | 'details'>('comments');
   const [chat, setChat] = useState(comments);
   const [art, setArt] = useState(false);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [focusNote, setFocusNote] = useState<string | null>(null);
   const [line, setLine] = useState<string | null>(null);
   const [, refresh] = useState(0);
@@ -18,7 +47,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const clearFocus = useCallback(() => setFocusNote(null), []);
   const [source, setSource] = useState(id);
   if (source !== id) {
-    setSource(id); setChat(comments); setArt(false); setTab('comments'); setLine(null); setFocusNote(null);
+    setSource(id); setChat(comments); setArt(false); setTab('comments'); setLine(null); setFocusNote(null); setReplyTo(null);
   }
   const update = (patch: Partial<Draft>) => {
     const next = { text: '', ...feedbackDrafts.get(id), ...patch };
@@ -27,6 +56,8 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
     refresh(n => n + 1);
   };
   const compose = (patch: Partial<Draft> = {}) => {
+    // A new note or change request must never be sent as a reply.
+    setReplyTo(null);
     update(patch);
     setTab('comments'); setChat(true);
     requestAnimationFrame(() => root.current?.querySelector<HTMLTextAreaElement>('.feedback-dock textarea')?.focus());
@@ -37,7 +68,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   };
   const target = draft.target;
   const active = line || (target && 'quote' in target ? 'l' + target.index : null);
-  const openThread = (noteId: string) => { setChat(true); setTab('comments'); setFocusNote(noteId); };
+  const openThread = (noteId: string) => { setReplyTo(null); setChat(true); setTab('comments'); setFocusNote(noteId); };
   const locate = (key: string) => {
     setChat(false); setLine(key); setArt(false);
     requestAnimationFrame(() => {
@@ -59,7 +90,9 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
       const video = root.current?.querySelector('video');
       const at = label.match(/^Video at (\d+):(\d+)/);
       if (video && at) { video.pause(); video.currentTime = +at[1] * 60 + +at[2]; }
-      root.current?.querySelector('.artwork-note')?.scrollIntoView({block:'start', behavior:'instant'});
+      const fitted = root.current?.querySelector('.review-preview[data-art=true]');
+      if (fitted) fitted.scrollTo({ top: 0 });
+      else root.current?.querySelector('.artwork-note')?.scrollIntoView({block:'start', behavior:'instant'});
     });
   };
   const jumpMedia = () => root.current?.querySelector<HTMLButtonElement>('.artwork-note button')?.click();
@@ -67,5 +100,5 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
     root.current?.querySelector<HTMLElement>('[data-anchor="' + key + '"]')?.scrollIntoView({ block: 'nearest' });
   };
   return { id, tab, setTab, art, setArt, chat, setChat, draft, count, update, compose, note, media, jumpMedia, showMedia, showLine, active, locate,
-    openThread, focusNote, clearFocus, setLine };
+    openThread, focusNote, clearFocus, setLine, replyTo, setReplyTo };
 }

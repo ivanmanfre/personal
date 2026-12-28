@@ -92,13 +92,15 @@ textarea, input, select { font: inherit; color: inherit; }
 .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
 .btn-lg { height: 48px; padding: 0 24px; font-size: 15px; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
 .btn-outline { border: 1px solid var(--line-bold); color: var(--ink); }
-.btn-outline:hover { background: var(--sunk); border-color: var(--mute); }
 .btn-outline:disabled { opacity: .4; }
-.btn-outline:disabled:hover { background: transparent; border-color: var(--line-bold); }
 .btn-text { color: var(--soft); padding: 0 10px; }
-.btn-text:hover { color: var(--ink); }
+@media (hover:hover) and (pointer:fine) {
+  .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  .btn-outline:hover { background: var(--sunk); border-color: var(--mute); }
+  .btn-outline:disabled:hover { background: transparent; border-color: var(--line-bold); }
+  .btn-text:hover { color: var(--ink); }
+}
 .kbd {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px;

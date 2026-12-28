@@ -128,6 +128,7 @@
 .thread-row [data-thread]:focus-visible { outline: 2px solid var(--board-link); outline-offset: 5px; }
 .thread-row [data-thread] p { overflow-wrap: anywhere; }
 .thread-row .btn-text { color: var(--mute); }
+.thread-actions > .btn { height: 32px; padding-inline: 8px; font-size: 12.5px; }
 .thread-kind { gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .thread-kind span { font-size: 12px; font-weight: 700; color: var(--board-link); gap: 5px; }
 .thread-quote {

@@ -182,7 +182,7 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
   const banner = error ? <span role="alert" className="review-error">{error}</span> :
     receipt && previous != null && previous >= 0 && states[previous] === receipt.action ? (
       <div className="last-action" role="status">
-        <Status state={receipt.action}/>
+        {phone && <span>Post {previous + 1}</span>}<Status state={receipt.action}/>
         {receipt.action === 'approved' && local.approved[receipt.id] ?
           <button disabled={locked} onClick={() => void undo(receipt.id)}><Undo2 size={14}/> Undo</button> :
           <button disabled={locked} onClick={() => show(previous)}>View post</button>}
@@ -195,7 +195,11 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
       <div className="review-brand"><img alt="SwishDM" src={logo}/><span>Post review</span></div>
       {visible && <div className="review-nav">
         <button disabled={locked || idx === 0} onClick={() => show(idx - 1)} aria-label="Previous post"><ChevronLeft size={17}/></button>
-        <span aria-live="polite" data-testid="focus-counter">Post {idx + 1} of {queue.length}</span>
+        <span aria-live="polite" data-testid="focus-counter">Post {idx + 1} of {queue.length}
+          {phone && <span className="phone-progress" aria-hidden>
+            {queue.map((p,i) => <i key={p.id} data-state={states[i]} data-current={i === idx}/>)}
+          </span>}
+        </span>
         <button disabled={locked} onClick={() => idx + 1 < queue.length ? show(idx + 1) : setSummary(true)}
           aria-label={idx + 1 < queue.length ? 'Next post' : 'Show summary'}><ChevronRight size={17}/></button>
       </div>}
@@ -209,6 +213,10 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
     </header>
     {visible ? <>
       <DiscussionTabs d={d} details/>
+      {phone && d.chat && <button className="thread-origin" onClick={() => d.setChat(false)} aria-label={'Back to preview of ' + post.title}>
+        <Thumb key={post.id} src={post.image} text={post.hook} size={40} rounded={8}/>
+        <strong className="clamp-2">{post.title}</strong><ChevronRight size={17}/>
+      </button>}
       <div ref={layout} className="review-layout" data-chat={d.chat} data-edit={editing}>
         <nav className="review-rail" aria-label="Drafts in review">
           <div className="batch-progress">
@@ -243,7 +251,7 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
               {eligible && !editing && <button disabled={locked} onClick={() => { d.setArt(false); setEditing(true); }} data-testid="focus-edit"><PenLine size={15}/> Edit <kbd>E</kbd></button>}
             </div>
             <h2>{post.title}</h2>
-            <ReviewCard post={post} approve={accept} later={skip} enabled={phone && !reduce && actionable && !d.chat}>
+            <ReviewCard post={post} approve={accept} later={skip} enabled={phone && !reduce && actionable && !d.chat && !d.art}>
               <LinkedInPost post={post} model={m} notes={!editing} editing={editing} onEditDone={() => setEditing(false)}
                 active={d.active} changes onLineMarker={d.openThread} onAnnotate={i => d.note(post, i)} onMedia={d.media}/>
             </ReviewCard>

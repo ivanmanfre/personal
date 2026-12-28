@@ -52,6 +52,15 @@ function applyTheme(slug: string, board?: any) {
   const t = themeFor(slug, board);
   for (const [k, v] of Object.entries(cssVars(t))) document.documentElement.style.setProperty(k, v);
   document.documentElement.style.colorScheme = t.dark ? 'dark' : 'light';
+  if (t.edition) {
+    // Opt only these full-screen boards into edge-to-edge layout.
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+    if (viewport) viewport.content = 'width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content';
+    const color = document.querySelector<HTMLMetaElement>('meta[name=theme-color]') || document.createElement('meta');
+    color.name = 'theme-color';
+    color.content = t.edition === 'rise' ? '#10110f' : '#ffffff';
+    if (!color.isConnected) document.head.append(color);
+  }
   loadFonts(t);
   document.title = `${t.name} · content board`;
 }
@@ -442,12 +451,12 @@ function Chrome({ view, go, wordmark, logo, live = false }: { view: View; go: (v
       </header>
 
       {phone && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 bg-paper border-t hair pb-[env(safe-area-inset-bottom)]" aria-label="Board">
+        <nav className="phone-nav fixed bottom-0 inset-x-0 z-40 bg-paper border-t hair pb-[env(safe-area-inset-bottom)]" aria-label="Board">
           <div className="grid grid-cols-5">
             {(edition ? [...VIEWS, ...FOOT] : VIEWS).map(({ id, label, Icon }) => (
               <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined}
                 className={`relative h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${view === id ? 'text-ink' : 'text-mute'}`}>
-                {view === id && <motion.span layoutId="tab-bar" className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-accent" transition={SPRING} />}
+                {view === id && <motion.span layoutId="tab-bar" className={edition ? 'phone-current' : 'absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-accent'} transition={SPRING} />}
                 <Icon size={20} strokeWidth={1.6} />
                 {label}
               </button>

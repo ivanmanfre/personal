@@ -1,15 +1,22 @@
 import { BookOpen, MessageCircle } from 'lucide-react';
+import { useId } from 'react';
+import { motion } from 'framer-motion';
+import { SPRING } from './kit';
 import type { Discussion } from './useDiscussion';
 
 export function DiscussionTabs({ d, details = false }: { d: Discussion; details?: boolean }) {
+  const id = useId();
+  const selected = d.chat ? d.tab : 'preview';
+  const marker = (key: string) => key === selected &&
+    <motion.span aria-hidden className="switch-marker" layoutId={id} transition={SPRING}/>;
   const open = (tab: Discussion['tab']) => { d.setChat(true); d.setTab(tab); };
   return <div className="discussion-switch" role="group" aria-label="Post view">
-    <button aria-pressed={!d.chat} onClick={() => d.setChat(false)}><BookOpen size={16}/> Preview</button>
+    <button aria-pressed={!d.chat} onClick={() => d.setChat(false)}>{marker('preview')}<BookOpen size={16}/> Preview</button>
     <button aria-pressed={d.chat && d.tab === 'comments'} onClick={() => open('comments')}>
-      <MessageCircle size={16}/> Comments{d.count > 0 && <b>{d.count}</b>}
+      {marker('comments')}<MessageCircle size={16}/> Comments{d.count > 0 && <b>{d.count}</b>}
     </button>
-    <button aria-pressed={d.chat && d.tab === 'history'} onClick={() => open('history')}>History</button>
-    {details && <button aria-pressed={d.chat && d.tab === 'details'} onClick={() => open('details')}>About</button>}
+    <button aria-pressed={d.chat && d.tab === 'history'} onClick={() => open('history')}>{marker('history')}History</button>
+    {details && <button aria-pressed={d.chat && d.tab === 'details'} onClick={() => open('details')}>{marker('details')}About</button>}
   </div>;
 }
 

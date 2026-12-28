@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AtSign, Check, ChevronDown, CornerDownRight, History, MessageCircle, PenLine, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, AtSign, Check, ChevronDown, CornerDownRight, History, MessageCircle, PenLine, Reply, RotateCcw, Send, X } from 'lucide-react';
 import type { Comment, Model, Post } from '../data/model';
 import { dayKey, fmtWhen } from '../data/model';
 import { diffHunks, diffLines } from '../data/diff';
@@ -11,7 +11,7 @@ import { useLocal, type EditEntry } from '../data/store';
 import { useAuth } from '../data/auth';
 import type { BoardSession } from '../data/session';
 import { track } from '../data/track';
-import { Avatar } from './kit';
+import { Avatar, useIsPhone } from './kit';
 import { formatFeedback, mediaPoint, readFeedback } from '../data/feedback';
 import { NoteArt } from './discussion';
 import type { Discussion } from './useDiscussion';
@@ -44,8 +44,8 @@ function Text({ text, team }: { text: string; team: string[] }) {
   return <>{parts.map((p, i) => (p.at ? <span key={i} className="mention" title={p.t.slice(1)}>{p.t.replace(/ \([^()]+@[^()]+\)$/, '')}</span> : <Fragment key={i}>{p.t}</Fragment>))}</>;
 }
 
-export function Composer({ team, onSend, placeholder, submit = 'Comment', onCancel, autoFocus = false, label, people, cacheKey, lineNote }: {
-  cacheKey?: string; lineNote?: boolean;
+export function Composer({ team, onSend, placeholder, submit = 'Comment', onCancel, autoFocus = false, label, people, cacheKey, lineNote, compact }: {
+  cacheKey?: string; lineNote?: boolean; compact?: boolean;
   team: string[]; onSend: (text: string, mentions: string[]) => Promise<boolean>; placeholder: string; submit?: string; onCancel?: () => void; autoFocus?: boolean; label: string;
   /** Tag suggestions: `label` is inserted after the @, `display` is what the list shows. */
   people?: { label: string; display: string; email: string }[];
@@ -63,6 +63,18 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
   const [trig, setTrig] = useState<{ start: number; q: string } | null>(null);
   const [pick, setPick] = useState(0);
   const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    // Older phone browsers do not support field-sizing:content.
+    const field = ref.current;
+    if (!field || !compact || CSS.supports('field-sizing', 'content')) return;
+    const fit = () => {
+      field.style.height = 'auto';
+      field.style.height = field.scrollHeight + 'px';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => { window.removeEventListener('resize', fit); field.style.removeProperty('height'); };
+  }, [compact, text]);
   const caret = useRef<number | null>(null);
   // Put the caret after an inserted @name in the same paint, so the next key lands after it.
   useLayoutEffect(() => {
@@ -106,9 +118,9 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
     if (done) { setText(''); setTrig(null); }
   };
   return (
-    <div className={cacheKey ? 'relative discussion-input' : 'relative'}>
+    <div className={cacheKey ? 'relative discussion-input' : 'relative'} data-compact={compact || undefined}>
       <textarea readOnly={busy}
-        ref={ref} rows={2} value={text} placeholder={placeholder} aria-label={label}
+        ref={ref} rows={compact ? 1 : 2} value={text} placeholder={compact ? 'Add a comment…' : placeholder} aria-label={label}
         role="combobox" aria-expanded={!!trig && list.length > 0} aria-autocomplete="list"
         onChange={e => { setText(e.target.value); sense(e.target.value, e.target.selectionStart); }}
         onClick={e => sense(e.currentTarget.value, e.currentTarget.selectionStart)}
@@ -139,14 +151,17 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
           ))}
         </ul>
       )}
-      <div className="mt-2 flex items-center gap-2">
+      <div className="composer-actions mt-2 flex items-center gap-2">
         {cacheKey ? <>
           {opts.length > 0 && <button type="button" aria-label="Mention a teammate" className="at-button" onClick={mention} disabled={busy}><AtSign size={17}/></button>}
           <span className="send-key">⌘ / Ctrl ↵</span>
         </> : <span className="text-[11.5px] text-mute max-sm:invisible">Ctrl or Cmd + Enter to send</span>}
         <span className="ml-auto flex items-center gap-1">
           {onCancel && <button type="button" className="btn btn-text btn-sm !h-8" onClick={onCancel}>Cancel</button>}
-          <button type="button" className="btn btn-primary btn-sm !h-8" disabled={!text.trim() || busy} style={!text.trim() || busy ? { opacity: 0.45 } : undefined} onClick={() => void send()} data-testid={lineNote ? 'save-note' : 'comment-send'}>{busy ? 'Sending' : submit}{cacheKey && !busy && <Send size={14}/>}</button>
+          <button type="button" className="btn btn-primary btn-sm !h-8" disabled={!text.trim() || busy} style={!text.trim() || busy ? { opacity: 0.45 } : undefined} onClick={() => void send()} data-testid={lineNote ? 'save-note' : 'comment-send'}>
+            <span className={compact ? 'sr-only' : undefined}>{busy ? 'Sending' : submit}</span>
+            {compact ? <ArrowUp size={22}/> : cacheKey && !busy && <Send size={14}/>}
+          </button>
         </span>
       </div>
     </div>
@@ -155,12 +170,26 @@ export function Composer({ team, onSend, placeholder, submit = 'Comment', onCanc
 
 function Head({ name, at, m, tag }: { name: string; at: string; m: Model; tag?: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
+    <div className="comment-head flex items-baseline gap-2 min-w-0 flex-wrap">
       <span className="text-[13px] font-semibold text-ink">{name}</span>
       {tag}
       <span className="text-[11.5px] text-mute tnum">{stamp(at, m)}</span>
     </div>
   );
+}
+
+// Keep the target visible when the phone keyboard replaces the artwork.
+function PinPreview({ post, media, onOpen }: { post: Post; media: string; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const pin = mediaPoint(media);
+  if (!pin) return null;
+  const slide = pin.label.match(/^On slide (\d+)$/);
+  const src = slide ? post.images[Number(slide[1]) - 1] : post.image;
+  if (!src || failed) return null;
+  return <button className="pin-preview" data-testid="pin-preview" aria-label={'View pin · ' + media} onClick={onOpen}>
+    <img src={src} alt="" onError={() => setFailed(true)}/>
+    <span style={{left: pin.x + '%', top: pin.y + '%'}}/>
+  </button>;
 }
 
 /* A thin line from a paragraph of the post to its note, drawn over the page while the note is pointed at.
@@ -218,7 +247,10 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
   const [link, setLink] = useState<{ key: string; id: string } | null>(null);
   const { entry, signedIn } = useAuth();
   const reduce = useReducedMotion();
-  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const phone = useIsPhone();
+  const [inlineReply, setInlineReply] = useState<string | null>(null);
+  const replyTo = d ? d.replyTo : inlineReply;
+  const setReplyTo = d ? d.setReplyTo : setInlineReply;
   const [showDone, setShowDone] = useState(false);
   const [openDiff, setOpenDiff] = useState<Record<string, boolean>>({});
   // A comment typed before signing in waits here, and goes out as soon as the code is in.
@@ -252,7 +284,7 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [d?.tab]);
-  useEffect(() => { setReplyTo(null); setShowDone(false); setWaiting(null); setAskIn(false); setLink(null); }, [post.id]);
+  useEffect(() => { setInlineReply(null); setShowDone(false); setWaiting(null); setAskIn(false); setLink(null); }, [post.id]);
   useEffect(() => {
     if (!focusNote) return;
     // A pin can point at a resolved note (its line was reworded or removed): open the resolved threads first.
@@ -293,17 +325,20 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
   const replies = (id: string) => (
     <>
       {repliesOf(id).map(r => (
-        <div key={r.id} className="mt-2.5 ml-1 pl-3 border-l-2 hair" style={r.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}>
+        <div key={r.id} className="thread-reply mt-2.5 ml-1 pl-3 border-l-2 hair" style={r.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}>
           <Head name={r.by} at={r.at} m={m} />
           <p className="mt-0.5 text-[13.5px] leading-[1.5] text-soft whitespace-pre-wrap break-words"><Text text={r.text} team={m.team} /></p>
         </div>
       ))}
     </>
   );
-  const replyBox = (id: string) => replyTo === id && (
+  const replyEditor = (id: string) => (
+    <Composer key={'reply:' + id} autoFocus cacheKey={d ? 'reply:' + id : undefined} team={m.team} people={m.mentionables} label="Reply" placeholder="Write a reply, @ to mention" submit="Send reply" onCancel={() => { feedbackDrafts.delete('reply:' + id); setReplyTo(null); }}
+      onSend={(t, men) => send(t, id, men)} />
+  );
+  const replyBox = (id: string) => replyTo === id && !(d && phone) && (
     <div className="mt-1 ml-1 pl-3 border-l-2 hair">
-      <Composer autoFocus cacheKey={d ? 'reply:' + id : undefined} team={m.team} people={m.mentionables} label="Reply" placeholder="Write a reply, @ to mention" submit="Send reply" onCancel={() => { feedbackDrafts.delete('reply:' + id); setReplyTo(null); }}
-        onSend={(t, men) => send(t, id, men)} />
+      {replyEditor(id)}
     </div>
   );
 
@@ -311,12 +346,15 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
     const pending = c.id.startsWith('tmp-');
     const canResolve = !viewer || mine(c);
     return (
-      <div className="mt-1.5 flex items-center gap-1 -ml-2">
-        <button type="button" disabled={pending} className="btn btn-text btn-sm !h-8 !px-2 !text-[12.5px]" aria-expanded={replyTo === c.id} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}><CornerDownRight size={13} /> Reply</button>
+      <div className="thread-actions mt-1.5 flex items-center gap-1 -ml-2">
+        <button type="button" disabled={pending} className="btn btn-text btn-sm" aria-expanded={replyTo === c.id} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>
+          {d && phone ? <Reply size={18}/> : <CornerDownRight size={13}/>} Reply
+        </button>
         {canResolve && !pending && (
-          <button type="button" className="btn btn-text btn-sm !h-8 !px-2 !text-[12.5px] ml-auto" data-testid="resolve"
+          <button type="button" className="btn btn-text btn-sm ml-auto" data-testid="resolve"
             onClick={() => {
               if (!hasSession) { setAskIn(true); return; }
+              if (replyTo === c.id) setReplyTo(null);
               resolveComment(c.id, !resolved);
               if (resolved) d?.openThread(c.id);
             }}>
@@ -339,8 +377,8 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
       return (
         <div data-thread={c.id} tabIndex={-1} className="outline-none" style={c.id.startsWith('tmp-') ? { opacity: 0.6 } : undefined}
           onMouseEnter={point} onMouseLeave={leave} onFocus={point} onBlur={leave}>
-          <div className="flex gap-2.5">
-            <Avatar name={c.by} size={28} tone={mine(c) ? 'accent' : 'plain'} />
+          <div className="comment-body flex gap-2.5">
+            <Avatar name={c.by} size={d && phone ? 34 : 28} tone={mine(c) ? 'accent' : 'plain'} />
             <div className="min-w-0 flex-1">
               <Head name={c.by} at={c.at} m={m} tag={c.quote ? <>
                 {pin && <span className="li-marker inline-flex items-center justify-center h-[17px] min-w-[17px] px-1 rounded-full text-[10.5px] font-bold self-center" aria-label={`Pin ${pin.n} in the post`} data-testid="thread-pin">{pin.n}</span>}
@@ -355,6 +393,7 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
               </div>}
               {c.quote && pin && d ? <button className="thread-quote" title="Show this line" onClick={() => d.locate(pin.key)}>
                 <span className="clamp-2">{c.quote}</span>
+                {phone && <ArrowUpRight size={17} aria-hidden/>}
               </button> : c.quote && <p className="mt-1 pl-2.5 border-l-2 text-[12.5px] leading-[1.45] text-mute clamp-2" style={{ borderColor: 'var(--accent)' }}>{c.quote}</p>}
               <p className="mt-0.5 text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words"><Text text={parsed.message} team={m.team} /></p>
               {fix && (
@@ -419,14 +458,24 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
   const target = d?.draft.target;
   const request = d?.draft.request && !!onRequested;
   const quoted = !!target && 'quote' in target;
+  const pinMedia = phone && target && 'media' in target && mediaPoint(target.media) ? target.media : undefined;
+  // On a phone, put a reply in the same reachable spot as a new comment.
+  // A separate key keeps the post draft intact across reply, tab and size changes.
+  const replying = d && phone && replyTo && d.tab !== 'details'
+    ? all.find(c => c.id === replyTo && isResolved(c) === (d.tab === 'history')) : undefined;
   const composer = (
     <div className={d ? 'feedback-dock' : 'mt-4 pt-4 border-t hair'}>
-      {d && (request || target) && <div className="write-about">
+      {replying && <div className="reply-context">
+        <Reply size={17}/><div><strong>Replying to {replying.by}</strong>
+        <span className="clamp-1">{readFeedback(replying.text).message}</span></div>
+      </div>}
+      {d && !replying && (request || target) && <div className="write-about">
         {request && <div className="request-tag"><strong>Request changes</strong>
           <button onClick={() => d.update({request: false})} aria-label="Switch to a regular comment"><X size={15}/></button>
         </div>}
         {target && <div className="write-quote">
-          <span className="clamp-2">{'media' in target ? target.media : target.quote}</span>
+          {d && pinMedia && <PinPreview key={pinMedia} post={post} media={pinMedia} onOpen={() => d.showMedia(pinMedia)}/>}
+          <span className="clamp-2">{pinMedia ? 'Pinned ' + mediaPoint(pinMedia)!.label.toLowerCase() : 'media' in target ? target.media : target.quote}</span>
           <button onClick={() => d.update({target: undefined})} aria-label="Remove reference"><X size={15}/></button>
         </div>}
       </div>}
@@ -441,15 +490,16 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
             </>} />
           <button type="button" className="mt-2 btn btn-text btn-sm !px-1" onClick={() => setAskIn(false)}>Not now</button>
         </div>
-      ) : (
+      ) : replying ? replyEditor(replying.id) : (
         <Composer key={post.id} team={m.team} people={m.mentionables} cacheKey={d?.id} lineNote={quoted && !request}
+          compact={!!d && phone && !request && !target}
           label={request ? 'Describe the change' : quoted ? 'Note on line ' + (target.index + 1) : 'Add a comment'}
           submit={request ? 'Send request' : quoted ? 'Save note' : 'Comment'}
           placeholder={request ? 'What would you like changed?' : quoted ? 'What should change here?' :
             target ? 'What do you think of this part?' : hasSession ? 'Add a comment, @ to mention a teammate' : 'Add a comment'}
           onSend={(t, men) => send(d ? formatFeedback(t, {target, request}) : t, null, men)} />
       )}
-      {d && <p className="feedback-hint">{request ? 'Sends a comment and leaves this post unapproved.' :
+      {d && <p className="feedback-hint">{request && !replying ? 'Sends a comment and leaves this post unapproved.' :
         m.theme.edition === 'rise' ? 'Only the board team sees this. Posting time stays the same.' : 'Visible to your team and Ivan. Comments stay off LinkedIn.'}</p>}
     </div>
   );
@@ -457,7 +507,7 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
     const list = d.tab === 'history' ? history : threads;
     const opener = bodyOf(post).split('\n').findIndex(l => l.trim());
     return <section ref={box} aria-label="Comments" data-testid="comments" className="discussion">
-      <Connector postId={post.id} link={link}/>
+      {!phone && <Connector postId={post.id} link={link}/>}
       <div className="thread-tabs" role="group" aria-label="Feedback">
         <button aria-pressed={d.tab === 'comments'} onClick={() => d.setTab('comments')}>
           Comments{threads.length > 0 && <b>{threads.length}</b>}
@@ -490,7 +540,7 @@ export function Comments({ post, m, onLine, focusNote, onFocused, discussion: d,
             </div>) }
         </div>}
       </div>
-      {(d.tab === 'comments' || askIn) && composer}
+      {(d.tab === 'comments' || replying || askIn) && composer}
     </section>;
   }
   return (

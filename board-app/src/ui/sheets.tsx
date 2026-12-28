@@ -8,7 +8,7 @@ import { plural } from '../data/copy';
 import { useLocal } from '../data/store';
 import { PeopleList } from '../screens/Outreach';
 import { LinkedInPost } from './LinkedInPost';
-import { Sheet } from './kit';
+import { Sheet, useIsPhone } from './kit';
 import { Comments } from './Comments';
 import { DiscussionTabs } from './discussion';
 import { useDiscussion } from './useDiscussion';
@@ -70,9 +70,15 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
   const layout = useRef<HTMLDivElement>(null);
   const d = useDiscussion(postId || '', layout, comments);
   const branded = !!m.theme.edition;
+  const phone = useIsPhone();
+  const preview = useRef<HTMLDivElement>(null);
   const post = m.posts.find(p => p.id === postId) || null;
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<null | 'move' | 'photo'>(null);
+  // These controls are at the bottom of long posts on mobile. Reveal their panel immediately.
+  useEffect(() => {
+    if (phone && branded && (panel || editing)) preview.current?.scrollTo({ top: 0 });
+  }, [phone, branded, panel, editing]);
   const [day, setDay] = useState('');
   const [time, setTime] = useState('09:00');
   const [line, setLine] = useState<string | null>(null);
@@ -125,66 +131,80 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
   })();
   const nextOpenLabel = nextOpen ? (() => { const w = fmtWhen(nextOpen, tz); return `${w.day}, ${w.time} ${m.theme.tzLabel}`; })() : '';
 
+  const mobileSchedule = phone && m.theme.edition === 'rise' && canEdit && !editing;
+  const dock = mobileSchedule && !panel;
+  const picking = mobileSchedule && panel === 'move';
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2" data-testid="drawer-actions">
+      {s === 'needs_ok' && canApprove && !editing && (
+        <>
+          <button className="btn btn-primary" onClick={() => approve(post.id)} data-testid="drawer-approve">Approve</button>
+          <button className="btn btn-outline" onClick={() => onReview(post.id)}>Review with line notes</button>
+        </>
+      )}
+      {s === 'approved' && (
+        <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-wash text-[14px] min-w-0 flex-1">
+          <CircleCheck size={17} className="text-accent-fg shrink-0" />
+          <span className="font-semibold text-accent-fg">Approved</span>
+          <span className="text-soft truncate flex-1 min-w-0 max-sm:hidden">· goes into the next open slot</span>
+          {post.status === 'needs_ok' && local.approved[post.id] && <button className="btn btn-text btn-sm ml-auto" onClick={() => unapprove(post.id)}><Undo2 size={14} /> Undo</button>}
+        </div>
+      )}
+      {canEdit && !editing && <button className="btn btn-outline" onClick={() => setEditing(true)} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
+      {(s === 'scheduled' || s === 'buffer') && canEdit && !editing && <button className="btn btn-outline" aria-expanded={panel === 'move'} onClick={openMove} data-testid="drawer-move"><CalendarClock size={15} /> {s === 'buffer' ? 'Schedule' : 'Move'}</button>}
+      {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => setPanel(p => (p === 'photo' ? null : 'photo'))} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
+      {(s === 'buffer' || s === 'scheduled') && m.theme.mode === 'buffer' && canAct && !editing && <button className="btn btn-text" onClick={() => pull(post.id)} data-testid="drawer-pull">Pull</button>}
+      {s === 'archived' && pulled && (
+        <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-sunk text-[14px] min-w-0 flex-1" data-testid="pulled-receipt">
+          <span className="font-semibold text-ink">Pulled</span>
+          <span className="text-soft truncate flex-1 min-w-0">· this one stays off LinkedIn</span>
+          {pulled === 'pending' && <button className="btn btn-text btn-sm ml-auto" onClick={() => unpull(post.id)}><Undo2 size={14} /> Undo</button>}
+        </div>
+      )}
+      {s === 'archived' && !pulled && canAct && <button className="btn btn-outline" onClick={() => restore(post.id)} data-testid="drawer-restore"><RotateCcw size={15} /> Restore</button>}
+      {s === 'live' && liveUrl && (
+        <a className="btn btn-outline" href={liveUrl} target="_blank" rel="noreferrer">Open on LinkedIn <ExternalLink size={14} /></a>
+      )}
+    </div>
+  );
+
   return (
     <Sheet open={!!postId} onClose={onClose} width={branded ? 1176 : 1040} postLayout={branded}
       eyebrow={<>{late ? `Not out yet · was due ${when}` : <>{STATUS_LABEL(s, m)}{when && s !== 'archived' ? ` · ${when}` : ''}</>}</>}
       title={<><span className="clamp-2">{post.title}</span>{m.theme.edition === 'rise' && <Sunrise/>}</>}>
       {branded && <DiscussionTabs d={d}/>}
       <div ref={layout} data-chat={d.chat} className={branded ? "post-split" : "pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8"}>
-        <div className={branded ? "sheet-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
-          <div className="flex flex-wrap items-center gap-2" data-testid="drawer-actions">
-            {s === 'needs_ok' && canApprove && !editing && (
-              <>
-                <button className="btn btn-primary" onClick={() => approve(post.id)} data-testid="drawer-approve">Approve</button>
-                <button className="btn btn-outline" onClick={() => onReview(post.id)}>Review with line notes</button>
-              </>
-            )}
-            {s === 'approved' && (
-              <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-wash text-[14px] min-w-0 flex-1">
-                <CircleCheck size={17} className="text-accent-fg shrink-0" />
-                <span className="font-semibold text-accent-fg">Approved</span>
-                <span className="text-soft truncate flex-1 min-w-0 max-sm:hidden">· goes into the next open slot</span>
-                {post.status === 'needs_ok' && local.approved[post.id] && <button className="btn btn-text btn-sm ml-auto" onClick={() => unapprove(post.id)}><Undo2 size={14} /> Undo</button>}
-              </div>
-            )}
-            {canEdit && !editing && <button className="btn btn-outline" onClick={() => setEditing(true)} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
-            {(s === 'scheduled' || s === 'buffer') && canEdit && !editing && <button className="btn btn-outline" aria-expanded={panel === 'move'} onClick={openMove} data-testid="drawer-move"><CalendarClock size={15} /> {s === 'buffer' ? 'Schedule' : 'Move'}</button>}
-            {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => setPanel(p => (p === 'photo' ? null : 'photo'))} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
-            {(s === 'buffer' || s === 'scheduled') && m.theme.mode === 'buffer' && canAct && !editing && <button className="btn btn-text" onClick={() => pull(post.id)} data-testid="drawer-pull">Pull</button>}
-            {s === 'archived' && pulled && (
-              <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-sunk text-[14px] min-w-0 flex-1" data-testid="pulled-receipt">
-                <span className="font-semibold text-ink">Pulled</span>
-                <span className="text-soft truncate flex-1 min-w-0">· this one stays off LinkedIn</span>
-                {pulled === 'pending' && <button className="btn btn-text btn-sm ml-auto" onClick={() => unpull(post.id)}><Undo2 size={14} /> Undo</button>}
-              </div>
-            )}
-            {s === 'archived' && !pulled && canAct && <button className="btn btn-outline" onClick={() => restore(post.id)} data-testid="drawer-restore"><RotateCcw size={15} /> Restore</button>}
-            {s === 'live' && liveUrl && (
-              <a className="btn btn-outline" href={liveUrl} target="_blank" rel="noreferrer">Open on LinkedIn <ExternalLink size={14} /></a>
-            )}
-          </div>
+        <div ref={preview} className={branded ? "sheet-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
+          {!dock && !picking && actions}
 
           {panel === 'move' && (
             <div className="rounded-[14px] border hair p-4" data-testid="move-panel">
-              <div className="eyebrow mb-3">{s === 'buffer' ? 'Schedule for' : 'Move to'} · {m.theme.tzLabel === 'PT' ? 'Pacific time' : m.theme.tzLabel === 'UK' ? 'UK time' : `${m.theme.tzLabel} time`}</div>
+              {picking ? <div className="move-heading">
+                <strong>{fmtDay(today)} – {fmtDay(moveDays[13])}</strong>
+                <button type="button" onClick={() => setPanel(null)}>Cancel</button>
+              </div> : <div className="eyebrow mb-3">{s === 'buffer' ? 'Schedule for' : 'Move to'} · {m.theme.tzLabel === 'PT' ? 'Pacific time' : m.theme.tzLabel === 'UK' ? 'UK time' : `${m.theme.tzLabel} time`}</div>}
               {nextOpen && !(post.scheduledAt && new Date(nextOpen).getTime() === new Date(post.scheduledAt).getTime()) && (
-                <button className="btn btn-outline btn-sm mb-3" onClick={() => { reschedule(post.id, nextOpen, nextOpenLabel, verb); setPanel(null); }} data-testid="move-next-open">
-                  <CalendarClock size={14} /> Next open weekday · {nextOpenLabel}
+                <button className="btn btn-outline btn-sm mb-3" onClick={() => {
+                  if (picking) { setDay(dayKey(nextOpen, tz)); return; }
+                  reschedule(post.id, nextOpen, nextOpenLabel, verb); setPanel(null);
+                }} data-testid="move-next-open">
+                  <CalendarClock size={15} /> {picking ? 'Select next opening · ' + fmtDay(dayKey(nextOpen, tz)) : 'Next open weekday · ' + nextOpenLabel}
                 </button>
               )}
-              <div className="flex flex-wrap gap-1.5">
+              <div className={picking ? 'move-calendar' : 'flex flex-wrap gap-1.5'}>
                 {moveDays.map(d => (
-                  <button key={d} aria-pressed={day === d} className={`btn btn-sm relative ${day === d ? 'btn-primary' : 'btn-outline'}`} onClick={() => setDay(d)} data-testid="move-day">
-                    {d === today ? 'Today' : `${fmtWeekday(d)} ${Number(d.slice(8))}`}
-                    {busyDays.has(d) && <span className="absolute top-1 right-1.5 h-1.5 w-1.5 rounded-full" style={{ background: day === d ? 'var(--accent-ink)' : 'var(--accent)' }} aria-label="already has a post" />}
+                  <button key={d} aria-pressed={day === d} className={picking ? 'relative' : `btn btn-sm relative ${day === d ? 'btn-primary' : 'btn-outline'}`} onClick={() => setDay(d)} data-testid="move-day"
+                    aria-label={picking ? (d === today ? 'Today, ' : '') + fmtWeekday(d) + ' ' + fmtDay(d) + (busyDays.has(d) ? ', already has a post' : '') : undefined}>
+                    {picking ? <><span>{fmtWeekday(d)[0]}</span><b>{Number(d.slice(8))}</b></> : d === today ? 'Today' : `${fmtWeekday(d)} ${Number(d.slice(8))}`}
+                    {busyDays.has(d) && <span className="busy-day absolute top-1 right-1.5 h-1.5 w-1.5 rounded-full" style={{ background: day === d ? 'var(--accent-ink)' : 'var(--accent)' }} aria-label="already has a post" />}
                   </button>
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <label className="text-[13px] text-soft inline-flex items-center gap-2">Other date
+                <label className="text-[13px] text-soft inline-flex items-center gap-2">{picking ? 'Date' : 'Other date'}
                   <input type="date" min={today} max={addDays(today, 365)} value={day} onChange={e => e.target.value && setDay(e.target.value)} className="h-9 rounded-full border hair bg-paper px-3 text-[13.5px] text-ink tnum" data-testid="move-date" />
                 </label>
-                <label className="text-[13px] text-soft inline-flex items-center gap-2">Time
+                <label className="text-[13px] text-soft inline-flex items-center gap-2">Time{picking && ' (' + m.theme.tzLabel + ')'}
                   <input type="time" step={900} value={time} onChange={e => setTime(e.target.value)} className="h-9 rounded-full border hair bg-paper px-3 text-[13.5px] text-ink tnum" data-testid="move-time" />
                 </label>
                 <button className="btn btn-primary btn-sm" disabled={!target || past || same} style={!target || past || same ? { opacity: 0.45 } : undefined}
@@ -192,7 +212,7 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
                   {s === 'buffer' ? (target ? `Schedule for ${targetLabel}` : 'Schedule') : (target ? `Move to ${targetLabel}` : 'Move')}
                 </button>
               </div>
-              <p className="mt-2 text-[12px] text-mute">{past ? 'That time has already passed. Pick a later one.' : busyDays.size ? 'A dot means another post already goes out that day.' : ''}</p>
+              <p className="mt-2 text-[12px] text-mute">{past ? 'That time has already passed. Pick a later one.' : busyDays.size ? 'A dot marks a day with a scheduled post.' : ''}</p>
             </div>
           )}
 
@@ -234,6 +254,7 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
           <Comments key={post.id} post={post} m={m} discussion={branded ? d : undefined} onLine={branded ? d.setLine : setLine}
             focusNote={branded ? d.focusNote : focusNote} onFocused={branded ? d.clearFocus : clearFocus} />
         </aside>
+        {dock && !d.chat && <div className="schedule-dock">{actions}</div>}
       </div>
     </Sheet>
   );

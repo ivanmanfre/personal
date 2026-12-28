@@ -4,7 +4,9 @@
 /* LinkedIn preview lines: hover lights the line, the gutter "+" appears (github-inline-diff move). */
 .li-card { --li-note-ink: color-mix(in srgb, var(--accent) 60%, #000); }
 .li-line { transition: background-color .15s ease; }
-.li-line:hover { background: color-mix(in srgb, var(--accent) 7%, #fff); }
+@media (hover:hover) and (pointer:fine) {
+  .li-line:hover { background: color-mix(in srgb, var(--accent) 7%, #fff); }
+}
 .li-line-on, .li-line-on:hover { background: color-mix(in srgb, var(--accent) 12%, #fff); }
 .li-plus {
   opacity: 0; transform: scale(.7);
