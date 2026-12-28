@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ChartSpline, MessagesSquare } from 'lucide-react';
 import { addDays, ago, dayKey, fmtDay } from '../data/model';
 import { contentTotals } from '../data/content';
 import { fmtInt } from '../data/derive';
@@ -21,18 +21,19 @@ function PostResults() {
   const item = rows[current];
   const active = rows.find(r => r.key === detail);
   const values = [
-    ['Posts', rows.length],
-    ['Impressions', totals.measured ? totals.impressions : null],
-    ['Profile views', totals.measured && views ? totals.profileViews : null],
-    ['Reactions', totals.measured ? totals.reactions : null],
+    [rows.length === 1 ? 'Post' : 'Posts', rows.length],
+    [totals.impressions === 1 ? 'Impression' : 'Impressions', totals.measured ? totals.impressions : null],
+    [totals.profileViews === 1 ? 'Profile view' : 'Profile views', totals.measured && views ? totals.profileViews : null],
+    [totals.reactions === 1 ? 'Reaction' : 'Reactions', totals.measured ? totals.reactions : null],
   ] as const;
   return (
     <section className="publish-summary" data-k="content">
       <div className="board-heading">
         <h2>On LinkedIn</h2>
+        <span className="result-period">{m.window.short}</span>
         <button className="board-link" onClick={() => go('content')}>Published <ArrowUpRight size={15}/></button>
       </div>
-      <div className="result-period">{m.window.label}{totals.measured < rows.length && ` · ${totals.measured} of ${rows.length} measured`}</div>
+      {totals.measured < rows.length && <div className="result-period">{totals.measured} of {rows.length} measured</div>}
       <dl className="board-totals" data-testid="content-line">
         {values.map(([label, value]) => <div key={label}>
           <dt>{label}</dt><dd>{value == null ? <span aria-label="Not reported">–</span> : fmtInt(value)}</dd>
@@ -42,9 +43,9 @@ function PostResults() {
         <div className="recent-post">
           <button className="post-line" onClick={() => item.measured ? setDetail(item.key) : item.postId ? openPost(item.postId) : go('content')}
             aria-label={'View results for ' + item.title}>
-            <Thumb key={item.key} src={item.image} text={item.hook} size={58} rounded={10} />
+            <Thumb key={item.key} src={item.image} text={item.hook} size={46} rounded={9} />
             <span className="line-copy" aria-live="polite">
-              <span>{fmtDay(dayKey(item.at, m.theme.tz))} · {item.measured ? `${fmtInt(item.impressions)} impressions` : 'Awaiting stats'}</span>
+              <span>{fmtDay(dayKey(item.at, m.theme.tz))} · {item.measured ? `${fmtInt(item.impressions)} ${item.impressions === 1 ? 'impression' : 'impressions'}` : 'Awaiting stats'}</span>
               <strong>{item.title}</strong>
             </span>
           </button>
@@ -80,7 +81,6 @@ function Replies() {
   return (
     <div className="reply-graph">
       <div className="graph-head">
-        <h3>Weekly replies</h3>
         <span aria-live="polite">{fmtDay(chosen.week)} – {fmtDay(addDays(chosen.week, 6))} <b>{chosen.value ?? 'No data'}</b></span>
       </div>
       <div className="plot" onPointerLeave={() => setHover(undefined)}>
@@ -117,36 +117,44 @@ function Replies() {
 
 function OutreachResults() {
   const { model: m, go, openPeople } = useNav();
+  const [showPeople, setPeople] = useState(false);
+  const hasWeeks = replyWeeks(m, m.asOf).length > 1;
   const r = m.results;
   const people = m.people.filter(p => m.inWindow(p.when)).slice(0, 3);
+  const conversations = people.length > 0 && (showPeople || !hasWeeks);
   const values: [PeopleKind, string, number | null][] = [
     ['reached', r.reachedLabel === 'invited' ? 'Invited' : 'Reached', r.reached],
     ['replied', 'Replied', r.repliedCount],
     ['positive', 'Said yes', r.positive.length],
-    ['booked', 'Calls booked', r.bookedCount],
+    ['booked', r.bookedCount === 1 ? 'Call booked' : 'Calls booked', r.bookedCount],
   ];
   return (
     <section className="outreach-summary" data-k="outreach">
       <div className="board-heading">
         <h2>Outreach</h2>
+        <span className="result-period">{m.window.short}</span>
         <button className="board-link" onClick={() => go('outreach')}>See breakdown <ArrowUpRight size={15}/></button>
       </div>
-      <div className="result-period">{m.window.label}</div>
       <div className="board-totals" data-k="results">
         {values.map(([key, label, count]) => count != null && <button key={key} onClick={() => openPeople(key)} data-testid={`tile-${key}`}>
           <span>{label}</span><b>{fmtInt(count)}</b>
         </button>)}
       </div>
-      {r.positiveNote && <p className="period-note">“Said yes” counts positive replies in the last 7 days plus bookings in this period.</p>}
-      <Replies />
-      {people.length > 0 && <div className="recent-people" data-k="people">
-        <h3>Recent conversations</h3>
-        {people.map(p => <button key={p.name} onClick={() => openPeople(p.kind)}>
-          <span className="truncate">{p.name}{p.company && <span className="text-mute"> · {p.company}</span>}</span>
-          <span data-tone={intentTone(p.intent)}>{intentLabel(p.intent)}</span>
-          <span>{ago(p.when)}</span>
-        </button>)}
-      </div>}
+      {r.positiveNote && <p className="period-note">“Said yes” covers 7 days of positive replies and this period’s bookings.</p>}
+      <div className="outreach-detail">
+        {hasWeeks && people.length > 0 ? <div className="trend-options" role="group" aria-label="Outreach view">
+          <button aria-pressed={!conversations} onClick={() => setPeople(false)}><ChartSpline size={15}/> Weekly replies</button>
+          <button aria-pressed={conversations} onClick={() => setPeople(true)}><MessagesSquare size={15}/> Recent chats</button>
+        </div> : (hasWeeks || conversations) && <h3>{conversations ? 'Recent conversations' : 'Weekly replies'}</h3>}
+        {!conversations && hasWeeks && <Replies />}
+        {conversations && <div className="recent-people" data-k="people">
+          {people.map(p => <button key={p.name} onClick={() => openPeople(p.kind)}>
+            <span className="truncate">{p.name}{p.company && <span className="text-mute"> · {p.company}</span>}</span>
+            <span data-tone={intentTone(p.intent)}>{intentLabel(p.intent)}</span>
+            <span>{ago(p.when)}</span>
+          </button>)}
+        </div>}
+      </div>
     </section>
   );
 }
@@ -154,9 +162,9 @@ function OutreachResults() {
 export function BoardResults() {
   const { model: m } = useNav();
   return (
-    <>
+    <aside className="board-results">
       <PostResults />
       {m.hasOutreach && <OutreachResults />}
-    </>
+    </aside>
   );
 }

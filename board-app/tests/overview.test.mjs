@@ -66,3 +66,17 @@ test('post filters classify a portrait with playback as a video, and photos atta
   assert.equal(formatOf({ style: 'video', image: 'portrait' }), 'Video');
   assert.equal(formatOf({ kind: 'carousel', image: 'cover' }), 'Carousel');
 });
+
+test('buffer periods keep local dates, skip empty ranges and preserve every post on a shared date', async () => {
+  const { bufferPeriods } = await vite.ssrLoadModule('/src/data/overview.ts');
+  const items = [
+    '2026-12-28T07:59Z', '2026-12-28T08:00Z', '2027-01-11T07:59Z',
+    '2027-01-11T08:00Z', '2027-01-11T19:30Z', '2027-02-09T09:00Z',
+  ].map((scheduledAt, id) => ({ id, scheduledAt }));
+  const periods = bufferPeriods(items, '2026-12-28', 'America/Los_Angeles');
+  assert.deepEqual(periods.map(p => p.start), ['2026-12-28', '2027-01-11', '2027-02-08']);
+  assert.deepEqual(periods[1].days[0].posts.map(p => p.id), [3, 4]);
+  assert.deepEqual(periods.flatMap(p => p.posts.map(q => q.id)), [1, 2, 3, 4, 5]);
+  assert.equal(periods[0].days.length, 14);
+  assert.deepEqual(bufferPeriods([], '2026-12-28', 'Europe/London'), []);
+});

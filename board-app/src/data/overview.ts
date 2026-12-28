@@ -45,3 +45,25 @@ export function pageOf<T>(items: T[], index: number, size: number) {
   const shown = items.slice(first, first + size);
   return { page, pages, shown, start: first + 1, end: first + shown.length, total: items.length };
 }
+
+/** Partition by local calendar days. Keep every date in its own fortnight, even across DST. */
+export function bufferPeriods(posts: Post[], today: string, tz: string) {
+  const groups = new Map<string, Map<string, Post[]>>();
+  for (const post of posts) {
+    if (!post.scheduledAt) continue;
+    const date = dayKey(post.scheduledAt, tz);
+    if (date < today) continue;
+    const elapsed = (Date.parse(date) - Date.parse(today)) / 86400000;
+    const start = addDays(today, Math.floor(elapsed / 14) * 14);
+    const days = groups.get(start) || new Map<string, Post[]>();
+    days.set(date, [...(days.get(date) || []), post]);
+    groups.set(start, days);
+  }
+  return Array.from(groups, ([start, byDate]) => {
+    const days = Array.from({length: 14}, (_, i) => {
+      const date = addDays(start, i);
+      return { date, posts: byDate.get(date) || [] };
+    });
+    return { start, days, posts: days.flatMap(d => d.posts) };
+  }).sort((a,b) => a.start.localeCompare(b.start));
+}

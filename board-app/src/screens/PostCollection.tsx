@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { ArrowUpRight, Check, Columns2, GalleryVerticalEnd, Image, LayoutGrid, MessageCircle, PlayCircle, Undo2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowUpRight, BookOpen, Check, Columns2, CopyCheck, GalleryVerticalEnd, Image, LayoutGrid, MessageCircle, PlayCircle, Undo2 } from 'lucide-react';
 import { dayKey, fmtDay, fmtWeekday, fmtWhen, type Post, type PostStatus } from '../data/model';
 import { useNav } from '../ui/nav';
 import { useLocal } from '../data/store';
 import { feedbackFor, formatOf } from '../data/overview';
 import { LinkedInPost } from '../ui/LinkedInPost';
-import { LmTag, Thumb } from '../ui/kit';
+import { LmTag, Thumb, useIsPhone } from '../ui/kit';
 import { TimeEdit, useCanRetime } from '../ui/TimeEdit';
 import { track } from '../data/track';
 
@@ -24,7 +24,7 @@ function PostDate({ post, status }: { post: Post; status: PostStatus }) {
 }
 
 /** The buffer is a reading list. A text-only post has no artificial thumbnail. */
-function ReadingList({ posts }: { posts: Post[] }) {
+function ReadingList({ posts, full }: { posts: Post[]; full: boolean }) {
   const { model: m, openPost } = useNav();
   const { statusOf, canAct } = useLocal();
   return (
@@ -32,7 +32,7 @@ function ReadingList({ posts }: { posts: Post[] }) {
       {posts.map(p => {
         const date = p.scheduledAt && dayKey(p.scheduledAt, m.theme.tz);
         const intro = p.body.trim().split(/\n+/)[0] || p.hook;
-        return <li key={p.id}>
+        return <li key={p.id} className={full ? 'expanded-post' : undefined}>
           <button className="read-item" data-testid="pipe-card" onClick={() => openPost(p.id)}>
             {date && <time className="read-day" dateTime={date}>
               <b>{Number(date.slice(-2))}</b>
@@ -40,7 +40,7 @@ function ReadingList({ posts }: { posts: Post[] }) {
             </time>}
             <span className="read-body">
               <strong>{p.title}</strong>
-              {intro !== p.title && <span>{intro}</span>}
+              {!full && intro !== p.title && <span>{intro}</span>}
             </span>
             {p.image && <Thumb src={p.image} text={p.hook} size={64} rounded={8}/>}
           </button>
@@ -49,13 +49,16 @@ function ReadingList({ posts }: { posts: Post[] }) {
             <PostDate post={p} status={statusOf(p)} />
           </div>
           <button className="btn btn-outline btn-sm" onClick={() => openPost(p.id, canAct)}>{canAct ? 'Edit' : 'Open'}</button>
+          {full && <p className="reading-text"><span>{p.body.trim() || p.hook}</span></p>}
         </li>;
       })}
     </ul>
   );
 }
 
-function Gallery({ posts }: { posts: Post[] }) {
+type Selection = { ids: string[]; toggle: (id: string) => void };
+
+function Gallery({ posts, selection }: { posts: Post[]; selection?: Selection }) {
   const { model: m, openPost, openFocus } = useNav();
   const { statusOf, local, me, isResolved } = useLocal();
   const threads = feedbackFor([...m.comments, ...local.comments], isResolved, m.mentionables.find(x => x.email === me?.toLowerCase())?.label);
@@ -66,9 +69,17 @@ function Gallery({ posts }: { posts: Post[] }) {
         const note = threads.get(p.id);
         const kind = formatOf(p);
         const Icon = kind === 'Video' ? PlayCircle : kind === 'Carousel' ? GalleryVerticalEnd : Image;
+        const chosen = selection?.ids.includes(p.id);
+        const open = () => {
+          if (selection) selection.toggle(p.id);
+          else if (status === 'needs_ok') openFocus(p.id, posts.map(item => item.id));
+          else openPost(p.id);
+        };
         return <li key={p.id}>
-          <button className="gallery-post" data-testid="pipe-card" onClick={() => status === 'needs_ok' ? openFocus(p.id, posts.map(item => item.id)) : openPost(p.id)}>
+          <button className="gallery-post" data-testid="pipe-card" aria-pressed={chosen}
+            disabled={selection?.ids.length === 2 && !chosen} onClick={open}>
             <Thumb src={p.image} text={p.hook} size="fill" rounded={15} />
+            {selection && <span className="pair-check">{chosen && <Check size={17} strokeWidth={3}/>}</span>}
             <span className="gallery-tags">
               {kind !== 'Text' && <Icon size={14}/>} {p.format}
               {p.isLeadMagnet && <LmTag/>}
@@ -116,7 +127,11 @@ export function PostCollection({ leadMagnetsOnly }: { leadMagnetsOnly: boolean }
   const { statusOf } = useLocal();
   const rise = m.theme.edition === 'rise';
   const [tab, setTab] = useState<PostStatus>();
+  const phone = useIsPhone();
+  const [full, setFull] = useState(false);
   const [pairs, setPairs] = useState(false);
+  const [picked, setPicked] = useState<string[]>();
+  const pickButton = useRef<HTMLButtonElement>(null);
   const list = m.posts.filter(p => !leadMagnetsOnly || p.isLeadMagnet);
   const categories: [PostStatus, string][] = rise
     ? [['scheduled', 'Scheduled'], ['buffer', 'In the buffer']]
@@ -125,8 +140,17 @@ export function PostCollection({ leadMagnetsOnly }: { leadMagnetsOnly: boolean }
   const current = sections.find(g => g.id === tab) || sections.find(g => g.items.length) || sections[0];
   const items = current.items;
   if (current.id === 'scheduled') items.sort((a, b) => (a.scheduledAt || '9').localeCompare(b.scheduledAt || '9'));
-  const showPairs = pairs && current.id === 'needs_ok';
-  const toggle = (value: boolean) => {
+  const canCompare = !phone && current.id === 'needs_ok';
+  const showPairs = canCompare && pairs;
+  const choosing = canCompare && !!picked && !pairs;
+  const selected = (picked ?? []).filter(id => items.some(p => p.id === id));
+  const choose = (id: string) => setPicked(selected.includes(id) ? selected.filter(i => i !== id) : [...selected, id]);
+  const toggle = (value: boolean, ids?: string[]) => {
+    setPicked(ids);
+    if (choosing) {
+      pickButton.current?.focus({ preventScroll: true });
+      pickButton.current?.scrollIntoView({ block: 'start' });
+    }
     setTab(current.id);
     setPairs(value);
     track('expand', null, { which: value ? 'posts:pairs' : 'posts:covers' });
@@ -137,21 +161,32 @@ export function PostCollection({ leadMagnetsOnly }: { leadMagnetsOnly: boolean }
         <div role="group" aria-label="Post status" className="status-tabs">
           {sections.map(({ id, label, items }) => (
             <button key={id} aria-pressed={current.id === id}
-              onClick={() => { setTab(id); setPairs(false); track('expand', null, { which: 'posts:' + id }); }}>
+              onClick={() => { setTab(id); setPairs(false); setPicked(undefined); track('expand', null, { which: 'posts:' + id }); }}>
               {label}<span>{items.length}</span>
             </button>
           ))}
         </div>
-        {current.id === 'needs_ok' && (items.length > 0 || showPairs) && (
+        {rise && items.length > 0 && <button className="board-link" aria-pressed={full} onClick={() => setFull(!full)}>
+          <BookOpen size={16}/> {full ? 'Show openings' : 'Read full posts'}
+        </button>}
+        {canCompare && (items.length > 0 || showPairs) && (
           <div className="seg" role="group" aria-label="Review layout">
-            <button aria-pressed={!showPairs} onClick={() => toggle(false)}><LayoutGrid size={14}/> Covers</button>
-            <button aria-pressed={showPairs} onClick={() => toggle(true)}><Columns2 size={14}/> Side by side</button>
+            <button aria-pressed={!showPairs && !choosing} onClick={() => toggle(false)}><LayoutGrid size={14}/> Covers</button>
+            <button aria-pressed={showPairs && !picked} onClick={() => toggle(true)}><Columns2 size={14}/> Side by side</button>
+            {(items.length >= 2 || picked) && <button ref={pickButton} aria-pressed={!!picked} onClick={() => toggle(false, [])}>
+              <CopyCheck size={14}/> {showPairs && picked ? 'Change pair' : 'Pick two'}
+            </button>}
           </div>
         )}
       </div>
-      {showPairs ? <Pairs posts={items}/> :
+      {choosing && <div className="choose-pair">
+        <span role="status">{['Choose two covers to compare', 'Choose one more cover', 'Two posts selected'][selected.length]}</span>
+        <button className="board-link" onClick={() => toggle(false)}>Cancel</button>
+        <button className="btn btn-primary btn-sm" disabled={selected.length !== 2} onClick={() => toggle(true, selected)}>Compare posts</button>
+      </div>}
+      {showPairs ? <Pairs key={picked ? 'chosen' : 'all'} posts={picked ? items.filter(p => picked.includes(p.id)) : items}/> :
         !items.length ? <div className="board-empty">No posts in this section. <button className="board-link" onClick={() => go('content')}>View published posts <ArrowUpRight size={15}/></button></div>
-        : rise ? <ReadingList posts={items}/> : <Gallery posts={items}/>}
+        : rise ? <ReadingList posts={items} full={full}/> : <Gallery posts={items} selection={choosing ? { ids: selected, toggle: choose } : undefined}/>}
     </section>
   );
 }
