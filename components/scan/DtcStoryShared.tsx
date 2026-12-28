@@ -33,6 +33,18 @@ export function useRiseStoryMotion() {
         media.add({ motion: '(prefers-reduced-motion: no-preference)', desktop: '(min-width: 901px)' }, (ctx: any) => {
           if (!ctx.conditions.motion) return;
           if (ctx.conditions.desktop) smoother.current = ScrollSmoother.create({ wrapper: wrapper.current!, content: content.current!, smooth: 0.65, smoothTouch: 0, effects: false });
+          if (node.classList.contains('ris-edition')) {
+            const progress = node.querySelector('.ris-reading');
+            if (progress) gsap.to(progress, { scaleX: 1, ease: 'none',
+              scrollTrigger: { start: 0, end: 'max', scrub: true, invalidateOnRefresh: true } });
+            const sun = node.querySelector('.ris-sun');
+            if (sun) gsap.to(sun, { rotation: 19, yPercent: 9, ease: 'none', transformOrigin: '50% 50%',
+              scrollTrigger: { trigger: node.querySelector('.ris-hero'), start: 'top top', end: 'bottom top', scrub: .4 } });
+            node.querySelectorAll('.ris-standard-finding .ris-takeaway').forEach(el => {
+              gsap.fromTo(el, { '--reveal': 0 }, { '--reveal': 1, duration: .65, ease: 'power3.out',
+                scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+            });
+          }
           gsap.from(node.querySelectorAll('.ris-hero [data-reveal]'), { y: 12, duration: 0.45, stagger: 0.045, ease: 'power2.out' });
           node.querySelectorAll('main [data-reveal]').forEach(el => gsap.from(el, { y: 12, duration: 0.4, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true } }));
           node.querySelectorAll('[data-parallax]').forEach(el => gsap.fromTo(el, { y: 22 }, { y: -22, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.6 } }));

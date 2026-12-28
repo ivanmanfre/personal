@@ -1,0 +1,107 @@
+/* Only the subject-verified growth review uses the proof deck. */
+.ris-story.ris-edition { --ink:#161512; --paper:#f7f5ef; --turn:cubic-bezier(.22,.85,.25,1); }
+.ris-edition .ris-nav { background:var(--paper); border-color:#e3e0d7 }
+.ris-edition .ris-nav .ris-nav-cta { color:white; background:var(--ink); transition:background .2s,color .2s }
+.ris-edition .ris-nav .ris-nav-cta:hover { color:var(--ink);background:var(--ris-yellow) }
+.ris-edition .ris-reading { position:absolute; inset:auto 0 -1px; height:3px; background:var(--ris-yellow); transform-origin:0 50%; transform:scaleX(0) }
+.ris-story.ris-edition .ris-hero { background:radial-gradient(ellipse at 78% 44%,#473922,transparent 46%),#181714; color:var(--paper); overflow:clip }
+.ris-story.ris-edition .ris-hero-grid { position:relative;grid-template-columns:minmax(0,.97fr) minmax(0,1.18fr); gap:6%; padding-block:54px 48px }
+.ris-story.ris-edition .ris-hero-grid:not(:has(.ris-deck)) { grid-template-columns:1fr }
+.ris-edition .ris-hero-grid>div:first-child { position:relative;z-index:1 }
+.ris-story.ris-edition .ris-hero h1 { color:inherit;font:700 clamp(50px,5.35vw,78px)/1.02 Sora,sans-serif;letter-spacing:-.062em;text-wrap:balance;margin:0 0 22px }
+.ris-edition .ris-hero .ris-label { display:flex;align-items:center;gap:13px;color:var(--ris-yellow);letter-spacing:.13em;font-size:12px }
+.ris-edition .ris-hero .ris-label::before { content:'';width:29px;height:2px;background:currentColor }
+.ris-edition .ris-hero .ris-lead { font-size:clamp(17px,1.4vw,21px);line-height:1.55;color:#e6e2d8;margin-bottom:24px }
+.ris-edition .ris-hero .ris-explore { gap:16px;padding:0;border:0 }
+.ris-edition .ris-explore span { display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font:600 23px Sora,sans-serif;background:var(--ris-yellow);color:var(--ink);transition:transform .22s var(--turn) }
+.ris-edition .ris-explore:hover span { transform:translateY(5px) }
+.ris-edition .ris-hero a:focus-visible { outline-color:#69cdf5 }
+.ris-deck { border:0;isolation:isolate;position:relative;padding:0;margin:0;min-inline-size:0;display:flex;flex-direction:column }
+.ris-sun-frame { position:absolute;inset:-14% -6% auto 0;aspect-ratio:1.45;overflow:clip;mask-image:linear-gradient(#000 57%,transparent 100%);z-index:-1;pointer-events:none }
+.ris-sun { position:absolute;left:17%;top:0;width:82%;opacity:.9 }
+.ris-edition .ris-plate-link { position:absolute;inset:0;pointer-events:auto }
+.ris-edition .ris-plate-link:focus-visible { outline-width:5px }
+.ris-plates { order:-1;position:relative;aspect-ratio:1.56 }
+.ris-plate { margin:0;position:absolute;inset:0;display:grid;align-content:center;justify-items:center }
+.ris-plate .ris-print { position:relative;display:grid;place-items:center;padding:7px;background:#fffdf6;color:#111;box-shadow:0 2px 2px #1c110755,0 13px 30px #100b067a;transition:transform .52s var(--turn),filter .46s;pointer-events:none }
+.ris-print img { position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;padding:6px }
+.ris-print .ris-capture-fallback { padding:1em;font-size:14px;max-width:250px }
+.ris-plate-0 .ris-print { width:86%;aspect-ratio:1.77;transform:translate(-6%,-4%) rotate(-4deg) }
+.ris-plate-1 .ris-print { width:31%;aspect-ratio:3/4;transform:translate(105%,21%) rotate(9deg);background:#faf7ee }
+
+.ris-deck:has([value="1"]:checked) .ris-plate-0 .ris-print { transform:translate(-3%,-4%) rotate(-7deg) scale(.87);filter:brightness(.68) }
+.ris-deck:has([value="1"]:checked) .ris-plate-1 .ris-print { transform:translate(24%,-3%) rotate(3deg) scale(1.33) }
+.ris-plate figcaption { display:none;position:absolute;top:calc(100% + 15px);right:0;font:600 12px/1.4 Manrope,sans-serif;z-index:1;color:var(--paper) }
+.ris-plate-0 figcaption,.ris-deck:has([value="1"]:checked) .ris-plate-1 figcaption { display:block }
+.ris-deck:has([value="1"]:checked) .ris-plate-0 figcaption { display:none }
+.ris-plate figcaption a { text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff60 }
+.ris-deck-index { display:flex;gap:18px;isolation:isolate }
+.ris-deck-index label { display:flex;align-items:center;gap:7px;min-height:46px;cursor:pointer;color:#eee9df;font:700 14px Manrope,sans-serif }
+.ris-deck-index input { appearance:none;margin:0;width:15px;height:15px;border:1px solid #d4d0c4;border-radius:50%;cursor:pointer }
+.ris-deck-index input:checked { background:var(--ris-yellow);border-color:var(--ris-yellow);box-shadow:inset 0 0 0 3px #171614 }
+.ris-deck-index label:has(:checked) { color:var(--ris-yellow) }
+.ris-deck-index input:focus-visible { outline:2px solid #f7f5ef;outline-offset:3px }
+.ris-deck-reader { position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap }
+.ris-deck:not(:has(.ris-deck-index)) { padding-bottom:42px }
+.ris-story.ris-edition .ris-chapters { position:relative;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));padding:0;gap:0;border:none;isolation:isolate;color:var(--ink);background:var(--ris-yellow);box-shadow:0 0 0 100vmax var(--ris-yellow);clip-path:inset(0 -100vmax) }
+.ris-story.ris-edition .ris-chapters a { padding:27px 22px 29px;gap:16px;position:relative;align-items:baseline;transition:background .25s }
+.ris-story.ris-edition .ris-chapters a+a { border-left:1px solid #16151242 }
+.ris-story.ris-edition .ris-chapters a:first-child { padding-left:0 }
+.ris-story.ris-edition .ris-chapters b { color:inherit;font:400 clamp(27px,2.7vw,40px)/1 Sora,sans-serif;letter-spacing:-.08em }
+.ris-story.ris-edition .ris-chapters span { align-self:center }
+.ris-story.ris-edition .ris-chapters strong { font-size:clamp(16px,1.35vw,20px);font-weight:800;line-height:1.35 }
+.ris-story.ris-edition .ris-chapters a:focus-visible { outline:3px solid #111;outline-offset:-4px }
+.ris-story.ris-edition .ris-chapters small { font-size:11px;letter-spacing:.12em }
+.ris-edition .ris-chapters small::after { content:' ↘';display:inline-block;margin-left:8px;transition:transform .28s var(--turn) }
+.ris-edition .ris-standard-finding .ris-label { border-top:1px solid #17161257;padding-top:16px;display:flex;gap:12px;align-items:center }
+.ris-edition .ris-standard-finding .ris-label::before { content:'';background:var(--ris-yellow);width:23px;height:12px;transform:skew(-25deg);margin-left:3px }
+.ris-edition .ris-standard-finding .ris-takeaway { --reveal:1;position:relative;border:0;isolation:isolate;padding:24px }
+.ris-edition .ris-standard-finding .ris-takeaway::before { content:'';position:absolute;inset:0;transform:scaleX(var(--reveal,1));transform-origin:left;z-index:-1;background:linear-gradient(103deg,#ffce36,#ffe99d) }
+.ris-edition .ris-standard-finding .ris-zoom-open { box-shadow:0 8px 24px #231a0c21;outline-offset:5px }
+@media (hover:hover) and (pointer:fine) {
+  .ris-edition .ris-chapters a:hover { background:#ffffff38 }
+  .ris-edition .ris-chapters a:hover small::after { transform:translate(3px,3px) }
+  .ris-plate figcaption a:hover { text-decoration-color:var(--ris-yellow) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ris-plate-0 { animation:ris-pin .72s var(--turn) both }
+  .ris-plate-1 { animation:ris-pin .74s .14s var(--turn) both }
+  .ris-sun circle { transform-origin:center;animation:ris-sunrise .74s var(--turn) both }
+  .ris-sun path { animation:ris-rays .95s var(--turn) both }
+  .ris-edition .ris-hero h1 { animation:ris-typeset .68s var(--turn) both }
+  @keyframes ris-rays { from{opacity:0}to{opacity:1} }
+  @keyframes ris-pin { from{translate:7% 12%;rotate:6deg;opacity:0}to{translate:0 0;rotate:0deg;opacity:1} }
+  @keyframes ris-sunrise { from{transform:scale(.35)}to{transform:scale(1)} }
+  @keyframes ris-typeset { from{clip-path:inset(0 0 100%)}to{clip-path:inset(-8%)} }
+}
+@media (max-width:1120px) {
+  .ris-story.ris-edition .ris-hero-grid { gap:3%;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) }
+  .ris-plate figcaption { top:calc(100% + 46px);left:0;right:auto }
+  .ris-deck { padding-bottom:20px }
+  .ris-story.ris-edition .ris-chapters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ris-story.ris-edition .ris-chapters a:nth-child(odd) { border-left:0;padding-left:0 }
+}
+@media (max-width:800px) {
+  .ris-story.ris-edition .ris-hero-grid { grid-template-columns:minmax(0,1fr);padding:36px 0 28px;gap:22px }
+  .ris-deck { width:min(100%,500px);justify-self:center }
+  .ris-sun-frame { top:-9% }
+  .ris-plate .ris-print,.ris-print img { padding:4px }
+  .ris-story.ris-edition .ris-hero h1 { font-size:clamp(36px,10.35vw,54px);line-height:1.07;margin-bottom:14px }
+  .ris-edition .ris-hero .ris-label { font-size:11px;margin-bottom:18px }
+  .ris-edition .ris-hero .ris-lead { line-height:1.45;font-size:16px;margin-bottom:18px }
+  .ris-edition .ris-hero .ris-explore { font-size:15px }
+  .ris-edition .ris-explore span { width:33px;height:33px;font-size:19px }
+  .ris-edition .ris-deck-index { gap:24px }
+  .ris-story.ris-edition .ris-chapters { grid-template-columns:minmax(0,1fr) }
+  .ris-story.ris-edition .ris-chapters a { padding:19px 0;gap:18px }
+  .ris-story.ris-edition .ris-chapters a+a { border-top:1px solid #17161250;border-left:0 }
+  .ris-story.ris-edition .ris-chapters a>span { gap:5px }
+  .ris-story.ris-edition .ris-chapters b { font-size:25px;min-width:32px }
+  .ris-deck:not(:has(.ris-deck-index)) figcaption { top:calc(100% + 12px) }
+}
+@media print {
+  .ris-edition * { animation:none!important;transition:none!important }
+  .ris-sun-frame,.ris-deck-index { display:none }
+  .ris-story.ris-edition .ris-hero { color:black;background:white }
+  .ris-story.ris-edition .ris-hero * { color:inherit }
+}
