@@ -105,3 +105,30 @@
   .ris-story.ris-edition .ris-hero { color:black;background:white }
   .ris-story.ris-edition .ris-hero * { color:inherit }
 }
+
+/* A transparent sheet must never take taps meant for the exposed photo underneath. */
+.ris-plate { pointer-events:none }
+.ris-plate figcaption a { pointer-events:auto }
+.ris-plate .ris-print { transition:transform .24s var(--turn),filter .2s }
+.ris-deck:has(input:focus-visible) .ris-print { transition:none }
+.ris-deck-index { flex-wrap:wrap; row-gap:0 }
+.ris-deck:has(.ris-capture-fallback) :is(.ris-deck-index,.ris-sun-frame) { display:none }
+.ris-deck:has(.ris-capture-fallback) .ris-plates { aspect-ratio:auto;display:grid;gap:18px }
+.ris-deck:has(.ris-capture-fallback) .ris-plate { position:static;display:block;animation:none }
+.ris-deck:has(.ris-capture-fallback) .ris-plate .ris-print { width:100%;transform:none;filter:none;aspect-ratio:2.7 }
+.ris-deck .ris-plates .ris-plate .ris-print:has(.ris-capture-fallback) { background:none;box-shadow:none;aspect-ratio:auto;color:inherit;text-align:left;place-items:start;padding:0 }
+.ris-deck:has(.ris-capture-fallback) .ris-capture-fallback { padding:0;max-width:none;background:transparent;color:var(--paper) }
+.ris-deck:has(.ris-capture-fallback) .ris-plate figcaption { display:block;position:static;font-size:14px;margin-top:6px }
+.ris-deck:has(.ris-capture-fallback) .ris-plate figcaption a { display:inline-flex;align-items:center;min-height:44px }
+.ris-story .ris-close h2 { scroll-margin-top:104px }
+.ris-story .ris-close .ris-booking { scroll-margin-top:38vh }
+.ris-story .ris-share-btn[hidden] { display:none }
+.ris-story .ris-standard-finding { scroll-margin-top:106px }
+.ris-excerpts { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:18px;margin:24px 0 }
+.ris-excerpts>div { border-top:2px solid currentColor;padding-top:10px;overflow-wrap:anywhere }
+.ris-excerpts a { font:700 15px/1.5 Manrope,sans-serif;text-decoration:underline;text-underline-offset:4px }
+.ris-excerpts blockquote { margin:12px 0 0;font:600 clamp(17px,1.4vw,21px)/1.42 Manrope,sans-serif }
+.ris-policy-note { font:500 17px/1.5 Manrope,sans-serif;margin:20px 0 }
+@media (prefers-reduced-motion:reduce) {
+  .ris-plate .ris-print,.ris-edition .ris-nav-cta,.ris-edition .ris-explore span { transition:none }
+}
