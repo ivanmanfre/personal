@@ -17,6 +17,7 @@ import riseLogo from './brand/rise.png';
 import swishLogo from './brand/swish.png';
 import { Home } from './screens/Home';
 import { Focus } from './screens/Focus';
+import { Review } from './screens/Review';
 import { Pipeline } from './screens/Pipeline';
 import { OutreachPage } from './screens/Outreach';
 import { ActivityPage } from './screens/Activity';
@@ -257,16 +258,17 @@ function Shell({ view, go, hop }: { view: View; go: Nav['go']; hop: number }) {
     if (id) q.set('review', id); else q.delete('review');
     history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
   }, []);
-  const [post, setPost] = useState<{ id: string | null; edit?: boolean }>({ id: null });
+  const [post, setPost] = useState<{ id: string | null; edit?: boolean; comments?: boolean }>({ id: null });
   const [people, setPeople] = useState<PeopleKind | null>(null);
 
   const nav = useMemo<Nav>(() => ({
     model, view, go,
     openFocus: (id, subset) => { setPost({ id: null }); setFocus({ open: true, start: id, subset }); track('open_focus', id || null); },
-    openPost: (id, edit) => { setPost({ id, edit }); track('open_post', id, edit ? { edit: true } : null); },
+    openPost: (id, edit, comments) => { setPost({ id, edit, comments }); track('open_post', id, edit ? { edit: true } : null); },
     openPeople: k => { setPeople(k); track('expand', null, { which: `people:${k}` }); },
   }), [model, view, go]);
 
+  const ReviewScreen = model.theme.edition === 'swish' ? Review : Focus;
   const Screen = { home: Home, posts: Pipeline, content: Pipeline, outreach: OutreachPage, activity: ActivityPage, team: TeamPage }[view];
 
   return (
@@ -281,9 +283,9 @@ function Shell({ view, go, hop }: { view: View; go: Nav['go']; hop: number }) {
           </AnimatePresence>
         </main>
         <AnimatePresence>
-          {focus.open && <Focus key="focus" m={model} startId={focus.start} subset={focus.subset} onPost={id => setReviewParam(id || '1')} onClose={() => { setReviewParam(null); setFocus({ open: false }); }} />}
+          {focus.open && <ReviewScreen key="focus" m={model} startId={focus.start} subset={focus.subset} onPost={id => setReviewParam(id || '1')} onClose={() => { setReviewParam(null); setFocus({ open: false }); }} />}
         </AnimatePresence>
-        <PostSheet m={model} postId={post.id} edit={post.edit} onClose={() => setPost({ id: null })} onReview={id => nav.openFocus(id)} />
+        <PostSheet m={model} postId={post.id} edit={post.edit} comments={post.comments} onClose={() => setPost({ id: null })} onReview={id => nav.openFocus(id)} />
         <PeopleSheet m={model} kind={people} onClose={() => setPeople(null)} />
         <Toaster />
       </div>

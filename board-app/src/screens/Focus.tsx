@@ -22,7 +22,7 @@ const slide = {
         : { x: dir > 0 ? -72 : 72, opacity: 0 },
 };
 
-function Why({ post }: { post: Post }) {
+export function Why({ post }: { post: Post }) {
   const rows: [string, string | undefined][] = [
     ['Where it came from', post.source],
     ['Topic', post.topic],

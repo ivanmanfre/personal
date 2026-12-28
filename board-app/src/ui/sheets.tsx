@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarClock, CircleCheck, ExternalLink, Image as ImageIcon, PenLine, RotateCcw, Undo2 } from 'lucide-react';
 import type { Model, PostStatus } from '../data/model';
 import { addDays, dayKey, fmtDay, fmtWeekday, fmtWhen, sourceLinkLabel, wallTime, wallToUtc } from '../data/model';
@@ -10,6 +10,9 @@ import { PeopleList } from '../screens/Outreach';
 import { LinkedInPost } from './LinkedInPost';
 import { Sheet } from './kit';
 import { Comments } from './Comments';
+import { DiscussionTabs } from './discussion';
+import { useDiscussion } from './useDiscussion';
+import { Sunrise } from './BoardArt';
 import { useNav } from './nav';
 import type { PeopleKind } from './nav';
 
@@ -60,10 +63,13 @@ export function PeopleSheet({ m, kind, onClose }: { m: Model; kind: PeopleKind |
   );
 }
 
-export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m: Model; postId: string | null; edit?: boolean; onClose: () => void; onReview: (id: string) => void }) {
+export function PostSheet({ m, postId, edit: editStart, comments, onClose, onReview }: { m: Model; postId: string | null; edit?: boolean; comments?: boolean; onClose: () => void; onReview: (id: string) => void }) {
   const { statusOf, approve, unapprove, pull, unpull, restore, local, canAct, canApprove, reschedule, setPhoto } = useLocal();
   const { go } = useNav();
   const photos = usePhotos(m.slug);
+  const layout = useRef<HTMLDivElement>(null);
+  const d = useDiscussion(postId || '', layout, comments);
+  const branded = !!m.theme.edition;
   const post = m.posts.find(p => p.id === postId) || null;
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<null | 'move' | 'photo'>(null);
@@ -120,13 +126,14 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
   const nextOpenLabel = nextOpen ? (() => { const w = fmtWhen(nextOpen, tz); return `${w.day}, ${w.time} ${m.theme.tzLabel}`; })() : '';
 
   return (
-    <Sheet open={!!postId} onClose={onClose} width={1040}
+    <Sheet open={!!postId} onClose={onClose} width={branded ? 1176 : 1040} postLayout={branded}
       eyebrow={<>{late ? `Not out yet · was due ${when}` : <>{STATUS_LABEL(s, m)}{when && s !== 'archived' ? ` · ${when}` : ''}</>}</>}
-      title={<span className="clamp-2">{post.title}</span>}>
-      <div className="pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start">
+      title={<><span className="clamp-2">{post.title}</span>{m.theme.edition === 'rise' && <Sunrise/>}</>}>
+      {branded && <DiscussionTabs d={d}/>}
+      <div ref={layout} data-chat={d.chat} className={branded ? "post-split" : "pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8"}>
+        <div className={branded ? "sheet-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
           <div className="flex flex-wrap items-center gap-2" data-testid="drawer-actions">
-            {s === 'needs_ok' && canApprove && (
+            {s === 'needs_ok' && canApprove && !editing && (
               <>
                 <button className="btn btn-primary" onClick={() => approve(post.id)} data-testid="drawer-approve">Approve</button>
                 <button className="btn btn-outline" onClick={() => onReview(post.id)}>Review with line notes</button>
@@ -211,7 +218,9 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
           )}
           {s === 'live' && (!row || !row.measured) && <p className="text-[13px] text-mute">LinkedIn numbers for this post are not in yet.</p>}
 
-          <LinkedInPost post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} active={line} changes onLineMarker={setFocusNote} />
+          <LinkedInPost key={post.id} post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} changes
+            active={branded ? d.active : line} onLineMarker={branded ? d.openThread : setFocusNote} notes={branded && !editing}
+            onAnnotate={branded ? i => d.note(post, i) : undefined} onMedia={branded ? d.media : undefined} />
 
           {m.reviewMode && m.theme.mode !== 'buffer' && (
             <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">
@@ -221,8 +230,9 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
             </dl>
           )}
         </div>
-        <aside className="min-w-0 hair max-lg:pt-6 max-lg:border-t lg:border-l lg:pl-8 lg:sticky lg:top-6 self-start">
-          <Comments post={post} m={m} onLine={setLine} focusNote={focusNote} onFocused={clearFocus} />
+        <aside className={branded ? "review-sidebar" : "min-w-0 hair max-lg:pt-6 max-lg:border-t lg:border-l lg:pl-8 lg:sticky lg:top-6 self-start"}>
+          <Comments key={post.id} post={post} m={m} discussion={branded ? d : undefined} onLine={branded ? d.setLine : setLine}
+            focusNote={branded ? d.focusNote : focusNote} onFocused={branded ? d.clearFocus : clearFocus} />
         </aside>
       </div>
     </Sheet>

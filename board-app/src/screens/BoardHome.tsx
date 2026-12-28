@@ -99,6 +99,7 @@ function useReviewQueue(posts: Post[]) {
   const groups = [
     { name: 'All', items: posts },
     { name: 'Mentioned you', items: posts.filter(p => feedback.get(p.id)?.mentioned) },
+    { name: 'Changes requested', items: posts.filter(p => feedback.get(p.id)?.requested) },
     { name: 'Open notes', items: posts.filter(p => feedback.has(p.id)) },
     ...['Image', 'Video', 'Carousel', 'Text'].map(f => ({ name: f === 'Text' ? f : f + 's', items: posts.filter(p => formatOf(p) === f) })),
   ].filter(g => g.name === 'All' || g.items.length);
@@ -148,7 +149,7 @@ function ReviewList({ queue }: { queue: ReviewQueue }) {
                   <strong>{p.title}</strong>
                   <span><span className="draft-format">{p.format}</span>{p.isLeadMagnet && <LmTag />}
                     {!note && !p.isLeadMagnet && <span className="draft-hook">{p.body.trim().split(/\n/)[0]}</span>}
-                    {note && <span className="open-note"><MessageCircle size={13}/>{note.mentioned ? 'Mentioned you' : plural(note.open, 'open note')}</span>}
+                    {note && <span className="open-note"><MessageCircle size={13}/>{note.mentioned ? 'Mentioned you' : note.requested ? 'Changes requested' : plural(note.open, 'open note')}</span>}
                   </span>
                 </span>
               </button>
@@ -210,7 +211,8 @@ function DateStrip({ calendar }: { calendar: CalendarWindow }) {
 
 function Schedule({ posts, calendar }: { posts: Post[]; calendar: CalendarWindow }) {
   const { model: m, openPost, go } = useNav();
-  const { canAct, pull, unpull, local, statusOf } = useLocal();
+  const { canAct, pull, unpull, local, statusOf, isResolved, me } = useLocal();
+  const feedback = feedbackFor([...m.comments, ...local.comments], isResolved, m.mentionables.find(x => x.email === me?.toLowerCase())?.label);
   const canRetime = useCanRetime();
   const [page, setPage] = useState(0);
   const { period, periods, index, select, featured } = calendar;
@@ -236,6 +238,7 @@ function Schedule({ posts, calendar }: { posts: Post[]; calendar: CalendarWindow
         {list.shown.map(p => {
           const day = dayKey(p.scheduledAt!, tz);
           const { time } = fmtWhen(p.scheduledAt!, tz);
+          const note = feedback.get(p.id);
           const pulled = local.pulled[p.id] === 'pending';
           return (
             <li key={p.id} className="queue-line timed-line" data-featured={p.id === featured?.id || undefined}>
@@ -249,7 +252,9 @@ function Schedule({ posts, calendar }: { posts: Post[]; calendar: CalendarWindow
                 <button onClick={() => openPost(p.id)}><strong>{p.title}</strong></button>
                 <span>
                   {canRetime(p, statusOf(p)) ? <TimeEdit id={p.id} at={p.scheduledAt!} text={time + ' ' + m.theme.tzLabel} tight /> : time + ' ' + m.theme.tzLabel}
-                  <span className="line-format">{p.format}</span>
+                  {note ? <button className="open-note" onClick={() => openPost(p.id, false, true)}>
+                    <MessageCircle size={13}/>{note.mentioned ? 'Mentioned you' : plural(note.open, 'open note')}
+                  </button> : <span className="line-format">{p.format}</span>}
                   {p.isLeadMagnet && <LmTag />}
                 </span>
               </div>

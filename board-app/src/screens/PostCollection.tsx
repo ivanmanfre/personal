@@ -26,11 +26,13 @@ function PostDate({ post, status }: { post: Post; status: PostStatus }) {
 /** The buffer is a reading list. A text-only post has no artificial thumbnail. */
 function ReadingList({ posts, full }: { posts: Post[]; full: boolean }) {
   const { model: m, openPost } = useNav();
-  const { statusOf, canAct } = useLocal();
+  const { statusOf, canAct, local, me, isResolved } = useLocal();
+  const feedback = feedbackFor([...m.comments, ...local.comments], isResolved, m.mentionables.find(x => x.email === me?.toLowerCase())?.label);
   return (
     <ul className="reading-list">
       {posts.map(p => {
         const date = p.scheduledAt && dayKey(p.scheduledAt, m.theme.tz);
+        const note = feedback.get(p.id);
         const intro = p.body.trim().split(/\n+/)[0] || p.hook;
         return <li key={p.id} className={full ? 'expanded-post' : undefined}>
           <button className="read-item" data-testid="pipe-card" onClick={() => openPost(p.id)}>
@@ -45,7 +47,11 @@ function ReadingList({ posts, full }: { posts: Post[]; full: boolean }) {
             {p.image && <Thumb src={p.image} text={p.hook} size={64} rounded={8}/>}
           </button>
           <div className="read-meta">
-            <span>{p.format}{p.isLeadMagnet && <LmTag/>}</span>
+            <span>{p.format}{p.isLeadMagnet && <LmTag/>}
+              {note && <button className="open-note" onClick={() => openPost(p.id, false, true)} aria-label={'Open comments on ' + p.title}>
+                <MessageCircle size={13}/> {note.mentioned ? 'Mentioned you' : note.open}
+              </button>}
+            </span>
             <PostDate post={p} status={statusOf(p)} />
           </div>
           <button className="btn btn-outline btn-sm" onClick={() => openPost(p.id, canAct)}>{canAct ? 'Edit' : 'Open'}</button>
@@ -83,7 +89,7 @@ function Gallery({ posts, selection }: { posts: Post[]; selection?: Selection })
             <span className="gallery-tags">
               {kind !== 'Text' && <Icon size={14}/>} {p.format}
               {p.isLeadMagnet && <LmTag/>}
-              {note && <span className="open-note"><MessageCircle size={12}/>{note.mentioned ? 'Mentioned you' : note.open}</span>}
+              {note && <span className="open-note"><MessageCircle size={12}/>{note.mentioned ? 'Mentioned you' : note.requested ? 'Changes requested' : note.open}</span>}
             </span>
             <strong>{p.title}</strong>
           </button>

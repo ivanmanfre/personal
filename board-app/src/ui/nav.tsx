@@ -10,7 +10,7 @@ export type Nav = {
   view: View;
   go: (v: View, as?: PostsView) => void;
   openFocus: (postId?: string, subset?: string[]) => void;
-  openPost: (postId: string, edit?: boolean) => void;
+  openPost: (postId: string, edit?: boolean, comments?: boolean) => void;
   openPeople: (k: PeopleKind) => void;
 };
 

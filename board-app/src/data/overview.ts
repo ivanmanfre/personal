@@ -1,5 +1,7 @@
 import { addDays, dayKey, type Comment, type Model, type Post } from './model';
 
+import { readFeedback } from './feedback';
+
 export function formatOf(p: Post) {
   if (p.style === 'video' || p.videoUrl) return 'Video';
   if (p.style === 'carousel' || p.kind === 'carousel') return 'Carousel';
@@ -9,10 +11,13 @@ export function formatOf(p: Post) {
 /** Count open threads, including mentions in replies, once per root. */
 export function feedbackFor(comments: Comment[], resolved: (c: Comment) => boolean, label?: string) {
   const roots = new Map(comments.filter(c => !c.parent && !resolved(c)).map(c => [c.id, c.ref]));
-  const counts = new Map<string, { open: number; mentioned: boolean }>();
+  const counts = new Map<string, { open: number; mentioned: boolean; requested?: true }>();
   for (const ref of roots.values()) {
     const current = counts.get(ref);
     counts.set(ref, { open: (current?.open || 0) + 1, mentioned: false });
+  }
+  for (const c of comments) {
+    if (roots.has(c.id) && !c.id.startsWith('tmp-') && c.text && readFeedback(c.text).request) counts.get(c.ref)!.requested = true;
   }
   if (label) {
     for (const c of comments) {
