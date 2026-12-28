@@ -1,3 +1,5 @@
+import { EvidenceDeck } from './DtcEvidenceDeck';
+import './DtcEvidenceDeck.css';
 import React, { useEffect, useRef, useState } from 'react';
 import type { DtcCommercialEvidence } from '../../lib/scanTypes';
 import { Evidence, RiseCallClose, displayBrandName, useRiseStoryMotion } from './DtcStoryShared';
@@ -153,7 +155,11 @@ function AdEvidence({ ads, adPool, benchmark, brandName }: { ads: any; adPool?: 
 
 function CaptureImage({ capture, alt, hero = false }: { capture: Capture; alt: string; hero?: boolean }) {
   const [failed, setFailed] = useState(false);
-  return failed ? <span className="ris-capture-fallback">The screenshot is unavailable. Open the reviewed source page ↗</span> : <img src={capture.url} alt={alt} loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : 'auto'} onError={() => setFailed(true)} />;
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (image.current?.complete && !image.current.naturalWidth) setFailed(true);
+  }, [capture.url]);
+  return failed ? <span className="ris-capture-fallback">The screenshot is unavailable. Open the reviewed source page ↗</span> : <img ref={image} src={capture.url} alt={alt} loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : 'auto'} onError={() => setFailed(true)} />;
 }
 
 const MarkBox = ({ mark }: { mark?: Mark }) => mark ? <span className="ris-mark" aria-hidden="true" style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%`, width: `${mark.w * 100}%`, height: `${mark.h * 100}%` }} /> : null;
@@ -216,17 +222,53 @@ export function RecordedDestinations({ ad }: { ad: Section['ad'] }) {
         </details> : null;
 }
 
+// Quote the approved finding's own sources. Do not infer a mismatch from the number of pages.
+function StoreExcerpts({ test, domain }: { test: DtcCommercialEvidence['tests'][number]; domain: string }) {
+  const groups = new Map<string, Set<string>>();
+  for (const item of test.evidence) {
+    if (item.kind !== 'store' || host(item.source_url) !== domain.replace(/^www\./, '') || !item.quote.trim()) continue;
+    const key = [...groups.keys()].find(url => samePage(url, item.source_url)) || item.source_url;
+    const quotes = groups.get(key) || new Set<string>();
+    quotes.add(item.quote);
+    groups.set(key, quotes);
+  }
+  if (groups.size < 2 || groups.size > 4) return null;
+  return <div className="ris-excerpts" aria-label="Quoted from the reviewed store pages">
+    {[...groups].map(([url, quotes]) => {
+      const path = new URL(url).pathname;
+      const label = path === '/' ? 'Homepage' : path.includes('/products/') ? 'Product page'
+        : path.endsWith('/refund-policy') ? 'Refund policy' : path.replace(/^\//, '').replace(/-/g, ' ');
+      return <div key={url}><a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+        {[...quotes].map(quote => <blockquote key={quote} dir="auto">“{quote}”</blockquote>)}</div>;
+    })}
+  </div>;
+}
+
 export function DtcGrowthStory({ companyName, domain, data, ads, adPool, bookingUrl, logo, cases = [] }: { companyName: string; domain: string; data: DtcCommercialEvidence; ads: any; adPool?: any; bookingUrl: string; logo: string; cases?: { name: string; url: string; headline?: string; image?: string }[] }) {
   const s = data.presentation as DtcStandardPresentation;
   const { root, wrapper, content, navigate } = useRiseStoryMotion();
   const primary = s.sections.slice(0, 4), secondary = s.sections.slice(4);
   const brandName = displayBrandName(companyName);
+  const store = s.hero_capture;
+  const shots = primary.flatMap((x, i) => (x.captures?.length ? x.captures : x.capture ? [x.capture] : [])
+    .filter(c => store && c.url !== store.url && c.source_url !== store.source_url)
+    .map(c => ({ capture: c, number: i + 1 })));
+  const selected = shots.find(x => x.number === 1 && x.capture.kind === 'ad' &&
+    (!primary[0].ad || primary[0].ad.url === x.capture.source_url)) || shots.find(x => x.capture.kind === 'ad') || shots[0];
+  const second = selected?.capture;
+  const plate = (c: Capture, label: string, alt: string) => ({
+    label, href: c.source_url, date: date(c.captured_at),
+    image: <CaptureImage capture={c} alt={alt} hero={c === store} />,
+  });
   const finding = (section: Section, i: number) => {
     const captures = section.captures?.length ? section.captures : section.capture ? [section.capture] : [];
     const ads = captures.filter(c => c.kind === 'ad');
     const pages = captures.filter(c => c.kind !== 'ad');
     const primaryEvidence = ads.length ? ads : pages.length === 1 ? pages : [];
     const gallery = ads.length || pages.length > 1 ? pages : [];
+    const test = data.tests[section.test_index];
+    const policy = test.evidence.some(e => e.kind === 'store' && /\b(?:policies|refund-policy|returns-policy|guarantee)\b/i.test(new URL(e.source_url).pathname))
+      && /\b(?:guarantee|eligible|eligibility|covered|refund|returns?)\b/i.test(section.action);
     const action = <div className="ris-takeaway" data-reveal><span>One change</span><p dir="auto">{section.action}</p></div>;
     const shot = (c: Capture) => <EvidenceShot key={c.url} capture={c} alt={c.kind === 'ad' ? `Public ad for ${section.headline}` : c.quote ? `“${c.quote}” on the source page for ${section.headline}` : `Source page for ${section.headline}`} />;
     return <section id={`finding-${section.test_index}`} key={section.test_index} className={`ris-standard-finding ${i % 2 ? 'ris-pair-section' : ''}`}>
@@ -236,6 +278,8 @@ export function DtcGrowthStory({ companyName, domain, data, ads, adPool, booking
           <div data-reveal>
             <h2 dir="auto">{section.headline}</h2>
             <div className="ris-observation">{section.body.split(/\n\s*\n/).map((paragraph, index) => <p className="ris-body" dir="auto" key={index}>{paragraph}</p>)}</div>
+            {section.lane === 'store' && <StoreExcerpts test={test} domain={s.domain} />}
+            {policy && <p className="ris-policy-note"><strong>Confirm the terms first.</strong> Check eligibility and exclusions with the store team before publishing the suggested wording.</p>}
             {!ads.length ? action : null}
           </div>
           {primaryEvidence.length ? <div className="ris-evidence-shots">{primaryEvidence.map(shot)}</div> : null}
@@ -249,9 +293,15 @@ export function DtcGrowthStory({ companyName, domain, data, ads, adPool, booking
       </div>
     </section>;
   };
-  return <div className="ris-story ris-standard" ref={root} onClick={navigate} data-rise-story={s.version}>
-    <nav className="ris-nav" aria-label="Report navigation"><a href="https://risedtc.com" className="ris-logo"><img src={logo} alt="RISE DTC" /></a><div><a href="#public-ads">Paid ads</a>{s.sections.some(x => x.lane === 'store' && !x.proposal_type) ? <a href={`#finding-${s.sections.find(x => x.lane === 'store' && !x.proposal_type)!.test_index}`}>Your store</a> : null}</div><a className="ris-nav-cta" href="#rise-conversation">Let’s talk ↗</a></nav>
-    <div ref={wrapper} className="ris-smooth-wrapper"><div ref={content} className="ris-smooth-content"><header id="hero" data-scan-section="hero" className="ris-hero"><div className="ris-shell ris-hero-grid"><div><p className="ris-label" data-reveal>Growth review · {s.sections.length} {s.sections.length === 1 ? 'finding' : 'findings'}</p><h1 dir="auto" data-reveal>{brandName || 'Your growth review'}</h1><p className="ris-lead" dir="auto" data-reveal>{s.intro}</p><a className="ris-explore" href={`#finding-${primary[0].test_index}`} data-reveal>Explore the findings <span>↓</span></a></div>{s.hero_capture ? <figure className="ris-standard-capture" data-reveal><a href={s.hero_capture.source_url} target="_blank" rel="noopener noreferrer"><CaptureImage capture={s.hero_capture} alt={`${brandName || 'Reviewed store'} homepage`} hero /></a><figcaption>Your store · Captured {date(s.hero_capture.captured_at)}</figcaption></figure> : null}</div><div className={`ris-shell ris-chapters ${primary.length === 1 ? 'ris-one-chapter' : ''}`}>{primary.map((x, i) => <a key={x.test_index} href={`#finding-${x.test_index}`}><b>{String(i + 1).padStart(2, '0')}</b><span><small>{x.proposal_type === 'paid_creative' ? 'Proposed paid test' : x.lane === 'paid' ? 'Paid ads' : 'Your store'}</small><strong dir="auto">{x.headline}</strong></span></a>)}</div></header>
+  return <div className="ris-story ris-standard ris-edition" ref={root} onClick={navigate} data-rise-story={s.version}>
+    <nav className="ris-nav" aria-label="Report navigation"><span className="ris-reading" aria-hidden="true" /><a href="https://risedtc.com" className="ris-logo"><img src={logo} alt="RISE DTC" /></a><div><a href="#public-ads">Paid ads</a>{s.sections.some(x => x.lane === 'store' && !x.proposal_type) ? <a href={`#finding-${s.sections.find(x => x.lane === 'store' && !x.proposal_type)!.test_index}`}>Your store</a> : null}</div><a className="ris-nav-cta" href="#rise-conversation">Let’s talk ↗</a></nav>
+    <div ref={wrapper} className="ris-smooth-wrapper"><div ref={content} className="ris-smooth-content"><header id="hero" data-scan-section="hero" className="ris-hero"><div className="ris-shell ris-hero-grid"><div><p className="ris-label" data-reveal>Growth review · {s.sections.length} {s.sections.length === 1 ? 'finding' : 'findings'}</p><h1 dir="auto" data-reveal>{brandName || 'Your growth review'}</h1><p className="ris-lead" dir="auto" data-reveal>{s.intro}</p><a className="ris-explore" href={`#finding-${primary[0].test_index}`} data-reveal>Explore the findings <span>↓</span></a></div>
+        {store && <EvidenceDeck
+          store={plate(store, 'Your store', (brandName || 'Reviewed store') + ' homepage')}
+          other={second ? plate(second, (second.kind === 'ad' ? 'Public ad' : 'Store page') + ' · ' + String(selected.number).padStart(2, '0'),
+            (second.kind === 'ad' ? 'Public ad' : 'Reviewed page') + ' for ' + brandName) : undefined}
+        />}
+      </div><div className={`ris-shell ris-chapters ${primary.length === 1 ? 'ris-one-chapter' : ''}`}>{primary.map((x, i) => <a key={x.test_index} href={`#finding-${x.test_index}`}><b>{String(i + 1).padStart(2, '0')}</b><span><small>{x.proposal_type === 'paid_creative' ? 'Proposed paid test' : x.lane === 'paid' ? 'Paid ads' : 'Your store'}</small><strong dir="auto">{x.headline}</strong></span></a>)}</div></header>
       <main><AdEvidence ads={ads} adPool={adPool} benchmark={s.competitor_benchmark} brandName={brandName} />{primary.map(finding)}<ProposedAdMockups mockups={s.ad_mockups} /><ResearchIdea idea={s.review.approved ? s.research_idea : undefined} domain={domain} /><RiseCallClose companyName={companyName} bookingUrl={bookingUrl} cases={cases} />{secondary.length ? <details id="other-store-ideas" className="ris-secondary"><summary className="ris-shell"><div><strong>Other store ideas</strong><p>{secondary.length} additional {secondary.length === 1 ? 'finding' : 'findings'} from this review.</p></div><span aria-hidden="true">+</span></summary><div>{secondary.map((x, i) => finding(x, i + primary.length))}</div></details> : null}</main>
       <footer className="ris-shell ris-footer"><a href={`https://${domain}`} target="_blank" rel="noopener noreferrer">{brandName ? `Prepared for ${brandName}` : 'Reviewed store'} ↗</a><details><summary>About this review</summary><p>A dated review of store pages and available public ad records. These are proposed changes. Actual sales, acquisition costs and profit need store and ad-account data.</p></details></footer>
     </div></div>

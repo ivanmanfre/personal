@@ -39,6 +39,49 @@ describe('per-finding evidence images', () => {
     expect(container.querySelector('a[data-cta="close"]')!.getAttribute('href')).toBe('https://example.com/meeting');
   });
 
+  it('puts only the reviewed store quotes beside the right action and keeps the exact variant URL', () => {
+    const d = story(), link = PET + '?colour=blue&size=large';
+    d.tests[1].evidence.push({ kind: 'store', source_url: link, quote: 'Choose size before colour' },
+      { kind: 'store', source_url: link, quote: 'Choose size before colour' },
+      { kind: 'store', source_url: 'https://unrelated.example/', quote: 'A different store' });
+    expect(canShowStory(d)).toBe(true);
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(page(d));
+    const panel = container.querySelector('#finding-1 .ris-excerpts')!;
+    expect(panel.querySelectorAll('blockquote')).toHaveLength(2);
+    expect(panel.querySelectorAll('a')[1].getAttribute('href')).toBe(link);
+    expect(panel.textContent).not.toContain('A different store');
+    expect(container.querySelector('#finding-0 .ris-excerpts')).toBeNull();
+    expect(container.querySelector('#finding-1 .ris-takeaway p')?.textContent).toBe(d.tests[1].test);
+  });
+
+  it('keeps proposed refund terms separate from the cited store text', () => {
+    const d = story();
+    d.tests[1].test = d.presentation.sections[1].action = 'Explain who is eligible for a refund.';
+    d.tests[1].evidence.push({ kind: 'store', source_url: 'https://tvati.com/policies/refund-policy', quote: 'Return the unopened pack' });
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(page(d));
+    expect(container.querySelector('.ris-policy-note')?.textContent).toContain('Confirm the terms');
+    expect(container.querySelector('.ris-excerpts')?.textContent).toContain('Return the unopened pack');
+    expect(container.querySelector('.ris-excerpts')?.textContent).not.toContain(d.tests[1].test);
+  });
+
+  it('uses the actual finding number for a later ad and preserves native hosted captions', () => {
+    const d = story();
+    d.presentation.hero_capture = { url: 'https://x.supabase.co/home.png', source_url: 'https://tvati.com/', captured_at: SEEN };
+    const second = structuredClone(d.presentation.sections[0]);
+    second.test_index = 2;
+    d.tests.push(structuredClone(d.tests[0]));
+    d.presentation.sections.splice(1,0,second);
+    d.presentation.sections[0].captures.shift();
+    const container = document.createElement('div');
+    container.innerHTML = renderToStaticMarkup(page(d));
+    expect(container.querySelector('.ris-deck-index')?.textContent).toContain('Public ad · 02');
+    expect(container.querySelector('video')?.getAttribute('crossorigin')).toBe('anonymous');
+    expect(container.querySelector('video track')?.getAttribute('src')).toMatch(/^https:.*\.vtt$/);
+    expect(container.querySelector('[data-scan-click="share-team-link"]')?.hasAttribute('hidden')).toBe(false);
+  });
+
   it('keeps four reviewed findings visible before the call close', () => {
     const data = story();
     for (const title of ['Clarify the formula choice', 'Explain the free-item offer']) {
