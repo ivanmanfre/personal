@@ -60,8 +60,8 @@ function Why({ post }: { post: Post }) {
   );
 }
 
-export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: string; onClose: () => void; onPost?: (id: string | null) => void }) {
-  const { approve, local, canApprove, toast } = useLocal();
+export function Focus({ m, startId, subset, onClose, onPost }: { m: Model; startId?: string; subset?: string[]; onClose: () => void; onPost?: (id: string | null) => void }) {
+  const { approve, local, canApprove, toast, statusOf } = useLocal();
   const [editing, setEditing] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   const [focusNote, setFocusNote] = useState<string | null>(null);
@@ -70,7 +70,10 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
   const reduce = useReducedMotion();
   // Snapshot the queue when the review opens so posts do not shift under the reader. A board read in the
   // background refreshes each post's contents but never the order or the membership.
-  const [ids] = useState(() => m.posts.filter(p => p.status === 'needs_ok' && !local.approved[p.id]).map(p => p.id));
+  const [ids] = useState(() => {
+    const selection = subset ? new Set(subset) : null;
+    return m.posts.filter(p => statusOf(p) === 'needs_ok' && (!selection || selection.has(p.id))).map(p => p.id);
+  });
   const snap = useMemo(() => new Map(m.posts.map(p => [p.id, p])), []); // eslint-disable-line react-hooks/exhaustive-deps
   const queue = useMemo(() => ids.map(id => m.posts.find(p => p.id === id) || snap.get(id)!).filter(Boolean), [ids, m.posts, snap]);
   const [idx, setIdx] = useState(() => Math.max(0, queue.findIndex(p => p.id === startId)));
@@ -174,9 +177,9 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
           })}
         </div>
         <div className="mt-3 flex items-center justify-between gap-4">
-          <div className="eyebrow" data-testid="focus-counter">{done ? 'All done' : `Post ${idx + 1} of ${queue.length}`}</div>
+          <div className="eyebrow" data-testid="focus-counter">{done ? (subset ? 'Selection reviewed' : 'Review summary') : `Post ${idx + 1} of ${queue.length}${subset ? ' selected' : ''}`}</div>
           <div className="hidden md:flex items-center gap-4 text-[12px] text-mute">
-            {!done && <><span className="inline-flex items-center gap-1.5"><span className="kbd">A</span> approve</span><span className="inline-flex items-center gap-1.5"><span className="kbd">N</span> needs changes</span><span className="inline-flex items-center gap-1.5"><span className="kbd">E</span> edit</span><span className="inline-flex items-center gap-1.5"><span className="kbd"><ArrowLeft size={11} /></span><span className="kbd"><ArrowRight size={11} /></span> move</span></>}
+            {!done && <>{canApprove && <span className="inline-flex items-center gap-1.5"><span className="kbd">A</span> approve</span>}<span className="inline-flex items-center gap-1.5"><span className="kbd">N</span> needs changes</span>{canApprove && <span className="inline-flex items-center gap-1.5"><span className="kbd">E</span> edit</span>}<span className="inline-flex items-center gap-1.5"><span className="kbd"><ArrowLeft size={11} /></span><span className="kbd"><ArrowRight size={11} /></span> move</span></>}
           </div>
           <div className="flex items-center gap-2">
           {!done && <button className="btn btn-outline btn-sm" onClick={copyLink} aria-label="Copy a link to this review" data-testid="focus-copy-link"><Link2 size={15} /> <span className="max-sm:hidden">Copy link</span></button>}
@@ -254,7 +257,7 @@ export function Focus({ m, startId, onClose, onPost }: { m: Model; startId?: str
                   ) : (
                     <LinkedInPost post={post} model={m} notes={!editing} editing={editing} onEditDone={() => setEditing(false)} active={line} changes onLineMarker={setFocusNote} />
                   )}
-                  {phone && !editing && <p className="mt-3 text-center text-[12px] text-mute">Swipe right to approve, left for later. Tap a line to leave a note.</p>}
+                  {phone && !editing && <p className="mt-3 text-center text-[12px] text-mute">{canApprove && !reduce && 'Swipe right to approve, left for later. '}Tap a line to leave a note.</p>}
                 </div>
                 <aside className="min-w-0 px-1 md:px-0 md:col-start-2 md:row-start-1 min-[75rem]:col-start-3 min-[75rem]:sticky min-[75rem]:top-10 self-start order-3 md:order-none">
                   {!phone && (

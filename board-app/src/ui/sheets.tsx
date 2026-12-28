@@ -196,8 +196,8 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
           {row && row.measured && (
             <div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-4">
-                {([['Impressions', row.impressions], ['Reactions', row.reactions], ['Comments', row.comments], ['Profile views', row.profileViews]] as const).map(([k, v]) => (
-                  <div key={k} className="stat !py-0.5 !pl-3.5"><div className="numeral text-[28px]">{fmtInt(v)}</div><div className="text-[12.5px] text-mute mt-1.5">{k}</div></div>
+                {([['Impressions', row.impressions], ['Reactions', row.reactions], ['Comments', row.comments], ['Profile views', row.profileViewsKnown === false ? null : row.profileViews]] as const).map(([k, v]) => (
+                  <div key={k} className="stat !py-0.5 !pl-3.5"><div className="numeral text-[28px]">{v == null ? <span aria-label="Not reported">–</span> : fmtInt(v)}</div><div className="text-[12.5px] text-mute mt-1.5">{k}</div></div>
                 ))}
               </div>
               <p className="mt-3 text-[12.5px] text-mute">
@@ -213,11 +213,13 @@ export function PostSheet({ m, postId, edit: editStart, onClose, onReview }: { m
 
           <LinkedInPost post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} active={line} changes onLineMarker={setFocusNote} />
 
-          <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">
-            {post.source && <div><dt className="text-[12px] text-mute">Where it came from</dt><dd className="text-[14px] text-ink mt-0.5">{post.source}{post.sourceUrl && <a className="link !text-[13px] block mt-1" href={post.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(post.sourceUrl)}</a>}</dd></div>}
-            {post.topic && <div><dt className="text-[12px] text-mute">Topic</dt><dd className="text-[14px] text-ink mt-0.5">{post.topic}</dd></div>}
-            <div><dt className="text-[12px] text-mute">Format</dt><dd className="text-[14px] text-ink mt-0.5">{[post.format, post.angle].filter(Boolean).join(' · ')}</dd></div>
-          </dl>
+          {m.reviewMode && m.theme.mode !== 'buffer' && (
+            <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">
+              {post.source && <div><dt className="text-[12px] text-mute">Where it came from</dt><dd className="text-[14px] text-ink mt-0.5">{post.source}{post.sourceUrl && <a className="link !text-[13px] block mt-1" href={post.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(post.sourceUrl)}</a>}</dd></div>}
+              {post.topic && <div><dt className="text-[12px] text-mute">Topic</dt><dd className="text-[14px] text-ink mt-0.5">{post.topic}</dd></div>}
+              <div><dt className="text-[12px] text-mute">Format</dt><dd className="text-[14px] text-ink mt-0.5">{[post.format, post.angle].filter(Boolean).join(' · ')}</dd></div>
+            </dl>
+          )}
         </div>
         <aside className="min-w-0 hair max-lg:pt-6 max-lg:border-t lg:border-l lg:pl-8 lg:sticky lg:top-6 self-start">
           <Comments post={post} m={m} onLine={setLine} focusNote={focusNote} onFocused={clearFocus} />

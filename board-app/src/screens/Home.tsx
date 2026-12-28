@@ -10,6 +10,7 @@ import { track } from '../data/track';
 import { AnimatedNumber, LmTag, Sheet, SOFT, SPRING, Thumb } from '../ui/kit';
 import { useNav, type PeopleKind } from '../ui/nav';
 import { TimeEdit, useCanRetime } from '../ui/TimeEdit';
+import { BoardHome } from './BoardHome';
 import { groupActivity } from './Activity';
 
 const todayEyebrow = (m: Model) => {
@@ -553,30 +554,34 @@ export function Home() {
     lm: { title: plural(m.leadMagnets.length, 'lead magnet'), body: <LeadMagnets m={m} onOpenPost={id => { setDrawer(null); openPost(id); }} /> },
   };
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8 pt-6 lg:pt-7 pb-16 lg:pb-8">
-      {/* Phone: one column in reading order. Desktop: a top band, then main (~62%) and side (~38%) columns, one screen. */}
-      <div className="flex flex-col gap-7 lg:grid lg:gap-x-12 lg:gap-y-7 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
-        <section className="order-1 lg:order-none lg:col-span-2 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] lg:items-start gap-x-12 gap-y-6">
-          <ActionLine />
-          <ResultsBand />
-        </section>
-        <div className="contents lg:flex lg:flex-col lg:gap-6 min-w-0">
-          <div className="order-3 lg:order-none min-w-0">{showOk ? <NeedsOk /> : <GoingOut />}</div>
-          {showWeek && <div className="order-4 lg:order-none min-w-0"><WeekStrip /></div>}
-          <div className="order-6 lg:order-none min-w-0"><ContentMini /></div>
-          {m.hasOutreach && m.leadMagnets.length > 0 && <div className="order-8 lg:order-none min-w-0"><LeadMagnetsMini onAll={() => openDrawer('lm')} /></div>}
+    <>
+      {m.theme.edition ? <BoardHome onResources={() => openDrawer('lm')} /> : (
+        <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8 pt-6 lg:pt-7 pb-16 lg:pb-8">
+          {/* Phone: one column in reading order. Desktop: a top band, then main (~62%) and side (~38%) columns, one screen. */}
+          <div className="flex flex-col gap-7 lg:grid lg:gap-x-12 lg:gap-y-7 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
+            <section className="order-1 lg:order-none lg:col-span-2 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] lg:items-start gap-x-12 gap-y-6">
+              <ActionLine />
+              <ResultsBand />
+            </section>
+            <div className="contents lg:flex lg:flex-col lg:gap-6 min-w-0">
+              <div className="order-3 lg:order-none min-w-0">{showOk ? <NeedsOk /> : <GoingOut />}</div>
+              {showWeek && <div className="order-4 lg:order-none min-w-0"><WeekStrip /></div>}
+              <div className="order-6 lg:order-none min-w-0"><ContentMini /></div>
+              {m.hasOutreach && m.leadMagnets.length > 0 && <div className="order-8 lg:order-none min-w-0"><LeadMagnetsMini onAll={() => openDrawer('lm')} /></div>}
+            </div>
+            <aside className="contents lg:flex lg:flex-col lg:gap-5 min-w-0">
+              {m.hasOutreach && <div className="order-7 lg:order-none min-w-0"><OutreachMini /></div>}
+              {m.hasOutreach && <div className="order-5 lg:order-none min-w-0"><PeopleMini /></div>}
+              {/* Without outreach the side column has room, so the lead magnets sit there. */}
+              {!m.hasOutreach && m.leadMagnets.length > 0 && <div className="order-8 lg:order-none min-w-0"><LeadMagnetsMini onAll={() => openDrawer('lm')} /></div>}
+              <div className="order-9 lg:order-none min-w-0"><ChangesMini /></div>
+            </aside>
+          </div>
         </div>
-        <aside className="contents lg:flex lg:flex-col lg:gap-5 min-w-0">
-          {m.hasOutreach && <div className="order-7 lg:order-none min-w-0"><OutreachMini /></div>}
-          {m.hasOutreach && <div className="order-5 lg:order-none min-w-0"><PeopleMini /></div>}
-          {/* Without outreach the side column has room, so the lead magnets sit there. */}
-          {!m.hasOutreach && m.leadMagnets.length > 0 && <div className="order-8 lg:order-none min-w-0"><LeadMagnetsMini onAll={() => openDrawer('lm')} /></div>}
-          <div className="order-9 lg:order-none min-w-0"><ChangesMini /></div>
-        </aside>
-      </div>
+      )}
       <Sheet open={!!drawer} onClose={() => setDrawer(null)} title={drawer ? drawerConf[drawer].title : ''} width={drawer ? drawerConf[drawer].width : undefined}>
         <div className="pt-5">{drawer && drawerConf[drawer].body}</div>
       </Sheet>
-    </div>
+    </>
   );
 }
