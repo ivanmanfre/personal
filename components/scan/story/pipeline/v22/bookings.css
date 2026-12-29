@@ -1,0 +1,168 @@
+.ios-report .clients22 {
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  align-items: center;
+  gap: 4%;
+  padding-block: clamp(30px, 3vw, 52px);
+  --rule: #362a2036;
+  --mark: #a63712;
+}
+.ios-report .clients22 h2 {
+  font: 690 clamp(32px, 3vw, 47px)/1 var(--display);
+  letter-spacing: -0.046em;
+  text-wrap: initial;
+}
+.ios-report .clients22-choose [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 19px;
+}
+.ios-report .clients22-choose button {
+  display: flex;
+  align-items: center;
+  min-height: 45px;
+  gap: 7px;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+  color: #686257;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.ios-report .clients22-choose button[aria-pressed='true'] {
+  border-color: #d65324;
+  color: #19150f;
+}
+.ios-report .clients22-choose button img {
+  border-radius: 50%;
+  object-fit: cover;
+  width: 28px;
+  height: 28px;
+}
+.ios-report .clients22-ink {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 7%;
+  align-items: end;
+}
+.ios-report .clients22 dl,
+.ios-report .clients22 dd {
+  margin: 0;
+}
+.ios-report .clients22 dl > div {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.25;
+}
+.ios-report .clients22 dt {
+  font-weight: 615;
+  letter-spacing: -0.025em;
+  font-size: clamp(16px, 1.27vw, 19px);
+}
+.ios-report .clients22 dd {
+  text-align: right;
+  font-size: clamp(14px, 1.06vw, 16px);
+  color: #544d44;
+  text-wrap: balance;
+}
+.ios-report .clients22 .clients22-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  min-height: 44px;
+  margin: 3px 0 -10px;
+  color: var(--mark);
+}
+.ios-report .clients22-link .ic {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.2s;
+}
+.ios-report .clients22-link:hover .ic {
+  transform: translateX(3px);
+}
+.ios-report .clients22 button:hover {
+  color: #7f260b;
+}
+.ios-report .clients22 button:focus-visible {
+  outline: 2px solid var(--mark);
+}
+.ios-report .clients22-detail strong {
+  font: 675 clamp(22px, 1.9vw, 29px)/1.1 var(--display);
+  letter-spacing: -0.03em;
+}
+.ios-report .clients22-detail p {
+  margin: 8px 0 0;
+  color: #473f37;
+  line-height: 1.43;
+  font-size: clamp(16px, 1.18vw, 18px);
+}
+@media (min-width: 1060px) and (prefers-reduced-motion: no-preference) {
+  .ios-report .clients22-ink dl > div,
+  .ios-report .clients22-detail {
+    animation: clients-print 0.34s ease-out backwards;
+  }
+  .ios-report .clients22-ink dl > div:nth-child(2) {
+    animation-delay: 0.045s;
+  }
+  .ios-report .clients22-ink dl > div:nth-child(3) {
+    animation-delay: 0.09s;
+  }
+  .ios-report .clients22-detail {
+    animation-delay: 0.12s;
+  }
+  @keyframes clients-print {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+@media (max-width: 1059px) {
+  .ios-report .clients22 {
+    grid-template-columns: 100%;
+    gap: 21px;
+  }
+  .ios-report .clients22-choose {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ios-report .clients22-choose [role='group'] {
+    margin-top: 0;
+  }
+  .ios-report .clients22-ink {
+    gap: 5%;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .ios-report .clients22-ink {
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+  .ios-report .clients22 h2 br {
+    display: none;
+  }
+  .ios-report .clients22-choose {
+    display: block;
+  }
+  .ios-report .clients22-choose [role='group'] {
+    margin-top: 14px;
+  }
+  .ios-report .clients22-ink dl > div {
+    padding-block: 12px;
+  }
+  .ios-report .clients22-detail {
+    border-left: 2px solid #ce562b;
+    padding-left: 15px;
+  }
+}

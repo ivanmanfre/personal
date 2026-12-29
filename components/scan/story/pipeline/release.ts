@@ -25,9 +25,10 @@ export function usesSeparateChannels(createdAt?: string) {
   return !!createdAt && Date.parse(createdAt) >= Date.parse(SEPARATE_CHANNELS_START);
 }
 
-/** Opt in with a fixed UTC cutover only after approval. Missing and invalid
- * cutovers leave existing and future campaigns on their established layout. */
-export function usesIllustratedPosts(createdAt?: string, from: string | undefined = import.meta.env?.VITE_SCAN_ILLUSTRATED_FROM) {
+// The creation date, not the last render date, determines the publishing edition.
+export const ILLUSTRATED_START = '2026-12-29T13:54:00Z';
+
+export function usesIllustratedPosts(createdAt?: string, from = ILLUSTRATED_START) {
   return (
     !!createdAt &&
     !!from &&

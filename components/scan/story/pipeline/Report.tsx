@@ -14,7 +14,14 @@ import { directions } from './research';
 import { startMotion } from './motion.js';
 import ivan from './art/ivan-smile-g-1100.webp';
 import './report.css';
-import { Bookings, HeroCopy, Pipeline as Outreach, Qualification as Fit, useChapters } from './v21/Acquisition';
+import { ClientBookings } from './v22/Bookings';
+import {
+  Bookings,
+  HeroCopy,
+  Pipeline as Outreach,
+  Qualification as Fit,
+  useChapters,
+} from './v21/Acquisition';
 import { Publishing as FounderPosts } from './v21/Publishing';
 import { scannedImage } from './v21/data';
 
@@ -78,7 +85,9 @@ export default function Report({
             },
           }
         : {}),
-      brand: /^\s*[{[#]/.test(edition.brand) ? edition.companyName : edition.brand.trim() || edition.companyName,
+      brand: /^\s*[{[#]/.test(edition.brand)
+        ? edition.companyName
+        : edition.brand.trim() || edition.companyName,
     }),
     [edition, separate, slug],
   );
@@ -123,7 +132,13 @@ export default function Report({
   }, [panel]);
   return (
     <StoryContext.Provider value={plan}>
-      <div className="ios-report" data-report-version={separate ? '21.1' : '20.1'} id="top" ref={ref}>
+      <div
+        className="ios-report"
+        data-edition={illustrated ? '22' : undefined}
+        data-report-version={separate ? '21.1' : '20.1'}
+        id="top"
+        ref={ref}
+      >
         <a href="#findings" className="skip">
           Skip to the pipeline
         </a>
@@ -178,8 +193,8 @@ export default function Report({
                   <HeroCopy plan={plan} />
                 ) : (
                   <>
-                    We find potential clients for {company} through the topics they engage with on LinkedIn. We
-                    publish five posts a week in your voice, start conversations and book qualified calls.
+                    We find potential clients for {company} through the topics they engage with on LinkedIn.
+                    We publish five posts a week in your voice, start conversations and book qualified calls.
                   </>
                 )}
               </p>
@@ -188,7 +203,11 @@ export default function Report({
                 href={separate ? '#bookings' : '#findings'}
                 data-scan-click={separate ? 'see-bookings' : 'see-findings'}
               >
-                {separate ? 'See how we book calls' : 'See who we’d reach'}{' '}
+                {illustrated
+                  ? 'See who we’ve booked'
+                  : separate
+                    ? 'See how we book calls'
+                    : 'See who we’d reach'}{' '}
                 <i>
                   <Glyph name="down" />
                 </i>
@@ -203,10 +222,10 @@ export default function Report({
           </section>
           {separate ? (
             <>
-              <Bookings show={evidence} />
-              <Outreach fixture={fixture} show={show} />
+              {illustrated ? <ClientBookings show={evidence} /> : <Bookings show={evidence} />}
+              <Outreach illustrated={illustrated} fixture={fixture} show={show} />
               <FounderPosts fixture={fixture} show={show} illustrated={illustrated} />
-              <Fit show={show} />
+              <Fit illustrated={illustrated} show={show} />
             </>
           ) : (
             <>
@@ -215,20 +234,29 @@ export default function Report({
               <Qualification {...props} />
             </>
           )}
-          <Proof separate={separate} show={evidence} company={company} />
+          <Proof illustrated={illustrated} separate={separate} show={evidence} company={company} />
           <section className="wrap scene20" id="ownership" data-scan-section="service">
             <h2>
               We run LinkedIn. <span>You take the calls.</span>
             </h2>
             <div>
-              <p>
-                Share a few sales calls with clients you want more of. We’ll turn your answers into posts, reach
-                out to similar companies and handle each conversation through booking.
-              </p>
-              <p>
-                You can follow every reply on your board. Your audience, content and email list stay with {company}
-                .
-              </p>
+              {illustrated ? (
+                <p>
+                  Share a few sales calls. We’ll handle the writing, outreach and follow-up. You keep the
+                  posts, connections and email list.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Share a few sales calls with clients you want more of. We’ll turn your answers into posts,
+                    reach out to similar companies and handle each conversation through booking.
+                  </p>
+                  <p>
+                    You can follow every reply on your board. Your audience, content and email list stay with{' '}
+                    {company}.
+                  </p>
+                </>
+              )}
               <button
                 className="link20"
                 data-scan-click="scope"
@@ -238,18 +266,18 @@ export default function Report({
                       <h3>Working with {company}</h3>
                       <h4>What we need from you</h4>
                       <p>
-                        Show us which clients you’d like more of, who you already know and what makes a meeting
-                        worth your time.
+                        Show us which clients you’d like more of, who you already know and what makes a
+                        meeting worth your time.
                       </p>
                       <h4>What we handle</h4>
                       <p>
-                        We research companies, write and publish your posts, make useful resources for buyers and
-                        run conversations from the first introduction to the calendar invitation.
+                        We research companies, write and publish your posts, make useful resources for buyers
+                        and run conversations from the first introduction to the calendar invitation.
                       </p>
                       <h4>What stays with you</h4>
                       <p>
-                        Your LinkedIn connections, published work and the list of people who signed up for your
-                        emails stay yours.
+                        Your LinkedIn connections, published work and the list of people who signed up for
+                        your emails stay yours.
                       </p>
                     </>,
                   )
@@ -267,8 +295,8 @@ export default function Report({
                 client
               </h2>
               <p>
-                Bring a client you’d like more of. In 30 minutes, we’ll look for two more companies with a similar
-                problem and draft the first message together.
+                Bring a client you’d like more of. In 30 minutes, we’ll look for two more companies with a
+                similar problem and draft the first message together.
               </p>
               <a
                 className="button"

@@ -1,4 +1,5 @@
 import type { StoryEdition } from '../../types';
+import { ownLink } from './sources';
 import { cleanCopy } from '../../RichText';
 import { publications, usable, type Publication } from '../v21/data';
 
@@ -25,28 +26,8 @@ export function reference(ref: Source | undefined, p: StoryEdition, item: Featur
     typeof ref.url !== 'string'
   )
     return;
-  if (
-    !/^https:\/\/(?:www\.)?linkedin\.com\/posts\/[a-z0-9-]+_[a-zA-Z0-9_%.-]+-activity-\d{15,22}-[A-Za-z0-9_-]+\/?$/.test(
-      ref.url,
-    )
-  )
-    return;
-  // A syntactically valid link to somebody else's discussion is still
-  // a bad citation. Leave ambiguous profile handles out of the report.
-  const normalize = (s: string) =>
-    s
-      .normalize('NFKD')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '');
-  const owner = normalize(
-    ref.url
-      .split('/posts/')[1]
-      .split('_')[0]
-      .replace(/-[0-9a-f]{6,}$/i, ''),
-  );
-  const name = normalize(p.founderName);
-  if (!name || owner !== name) return;
-  return ref;
+  const link = ownLink(ref.url, p.founderName);
+  if (link) return { ...ref, url: link.url };
 }
 // The worksheet is an output of a skill, not the file a reader downloads.
 // Count only the skills that SkillKit actually packages.
@@ -62,9 +43,7 @@ export function delivery(p: StoryEdition) {
   );
   return {
     label,
-    description: worksheet
-      ? 'We send the kit privately. A Claude skill builds the worksheet from the reader’s URLs.'
-      : 'We send the kit privately and ask what they’re trying to solve.',
+    description: worksheet ? 'The kit builds a worksheet from the reader’s URLs.' : '',
   };
 }
 export function keyword(s: string) {
@@ -110,11 +89,18 @@ export function coverSteps(p: StoryEdition): string[] {
 }
 
 function shortTitle(text: string) {
-  const s = cleanCopy(text).split(/\n/)[0].trim();
-  if (s.length >= 12 && s.length <= 74) return s;
-  const phrase = s.split(/[.!?](?:\s|$)|,\s|(?:\s[|·]\s)/)[0];
-  if (phrase.length <= 74 && phrase.length > 18) return phrase;
-  return '';
+  const opening = cleanCopy(text).trim().split(/\n/)[0];
+  if (opening.length >= 12 && opening.length <= 100) return opening;
+  const sentence = opening.match(/^.{12,98}?[.!?](?=\s|$)/u);
+  if (sentence) return sentence[0];
+  const paragraph = cleanCopy(text).trim().replace(/\s+/g, ' ');
+  if (paragraph.length <= 100) return paragraph;
+  return (
+    paragraph
+      .slice(0, 94)
+      .replace(/\s+\S*$/u, '')
+      .replace(/[,:;]$/, '') + '…'
+  );
 }
 export function features(p: StoryEdition): Feature[] {
   const original = publications(p);
@@ -136,10 +122,7 @@ export function features(p: StoryEdition): Feature[] {
         title:
           (p.plainPostTitle && usable(p.plainPostTitle) && p.plainPostTitle.length <= 74
             ? p.plainPostTitle
-            : '') ||
-          shortTitle(post.copy) ||
-          shortTitle(post.copy.split(/\n\s*\n/)[1] || '') ||
-          nameLine(p.founderName) + ' on LinkedIn',
+            : '') || shortTitle(post.copy),
       });
     } else {
       out.push({ ...post, title: cleanCopy(p.slides[0].title) });

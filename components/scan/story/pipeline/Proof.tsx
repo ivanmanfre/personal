@@ -15,8 +15,8 @@ const riseMessages = [
   <div key="1" className="msg">
     <img src={mattanav} alt="" />
     <div>
-      <b>Mattan Danino</b>I took the liberty of putting together a growth scan of your store so you can see how we
-      could help. May I send it over?
+      <b>Mattan Danino</b>I took the liberty of putting together a growth scan of your store so you can see
+      how we could help. May I send it over?
     </div>
   </div>,
   <div key="2" className="datebar">
@@ -31,8 +31,8 @@ const riseMessages = [
   <div key="4" className="msg">
     <img src={mattanav} alt="" />
     <div>
-      <b>Mattan Danino</b>Here's the growth scan. It's mostly the paid and profit side. If it's worth going through
-      your real numbers live, grab a time here :)
+      <b>Mattan Danino</b>Here's the growth scan. It's mostly the paid and profit side. If it's worth going
+      through your real numbers live, grab a time here :)
     </div>
   </div>,
   <div key="5" className="datebar">
@@ -68,8 +68,8 @@ const archMessages = [
   <div key="1" className="msg">
     <img src={davorinav} alt="" />
     <div>
-      <b>Davorin Smit</b>Took the liberty of making you one of our creator audits for TrainStation 3: who covers
-      it, which videos carry a paid label, who is missing. May I send it over?
+      <b>Davorin Smit</b>Took the liberty of making you one of our creator audits for TrainStation 3: who
+      covers it, which videos carry a paid label, who is missing. May I send it over?
     </div>
   </div>,
   <div key="2" className="msg">
@@ -81,8 +81,8 @@ const archMessages = [
   <div key="3" className="msg">
     <img src={davorinav} alt="" />
     <div>
-      <b>Davorin Smit</b>Of course haha, no need. Here is the full audit. If it looks interesting, would it be a
-      bad idea to take 30 minutes to go through it live?
+      <b>Davorin Smit</b>Of course haha, no need. Here is the full audit. If it looks interesting, would it be
+      a bad idea to take 30 minutes to go through it live?
     </div>
   </div>,
   <div key="4" className="msg">
@@ -102,7 +102,12 @@ export function Evidence({ panel, show }: { panel: ProofPanel; show: ShowProof }
         <>
           <h3>RISE DTC and Krack’d Snacks</h3>
           <div className="transcript">{riseMessages}</div>
-          <a className="plain" href="https://inboundonsteroids.com/case/rise-dtc/" target="_blank" rel="noopener">
+          <a
+            className="plain"
+            href="https://inboundonsteroids.com/case/rise-dtc/"
+            target="_blank"
+            rel="noopener"
+          >
             Read the published case <Glyph name="up" />
           </a>
         </>
@@ -123,8 +128,9 @@ export function Evidence({ panel, show }: { panel: ProofPanel; show: ShowProof }
         <>
           <h3>The audit we sent</h3>
           <p>
-            Across 14 channels, we counted 56 YouTube videos about TrainStation 3 in 30 days. They had 1,796 views
-            between them. That gave ARCH a concrete way to discuss which creators could reach new players.
+            Across 14 channels, we counted 56 YouTube videos about TrainStation 3 in 30 days. They had 1,796
+            views between them. That gave ARCH a concrete way to discuss which creators could reach new
+            players.
           </p>
           <img src={trainstation} alt="TrainStation 3 creator audit, August 27, 2026" />
           <button className="plain" onClick={() => show('brief')}>
@@ -147,8 +153,8 @@ export function Evidence({ panel, show }: { panel: ProofPanel; show: ShowProof }
         <>
           <h3>Krack’d Snacks</h3>
           <p>
-            On August 1 the store had ten live products and 28 active Meta ads. We couldn’t find a subscription
-            option on the public site. That gave Mattan a question to ask about repeat orders.
+            On August 1 the store had ten live products and 28 active Meta ads. We couldn’t find a
+            subscription option on the public site. That gave Mattan a question to ask about repeat orders.
           </p>
           <button className="plain" onClick={() => show('messages')}>
             Read the exchange <Glyph name="right" />
@@ -224,7 +230,17 @@ export function Evidence({ panel, show }: { panel: ProofPanel; show: ShowProof }
   }
 }
 
-export function Proof({ show, company, separate }: { separate?: boolean; show: ShowProof; company: string }) {
+export function Proof({
+  show,
+  company,
+  separate,
+  illustrated,
+}: {
+  separate?: boolean;
+  illustrated?: boolean;
+  show: ShowProof;
+  company: string;
+}) {
   return (
     <>
       <section id="results" className="scene20" data-scan-section="follow-up">
@@ -250,10 +266,18 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
             <h2>
               Keep booking calls <span>while buyers decide.</span>
             </h2>
-            <p>
-              We follow up on earlier conversations while we start new ones. For Mattan, we wrote posts from his
-              sales calls and reached out to founders active in ecommerce discussions on LinkedIn.
-            </p>
+            {illustrated ? (
+              <div>
+                <button className="link20" onClick={() => show('risePost')}>
+                  A post we published for RISE <Glyph name="up" />
+                </button>
+              </div>
+            ) : (
+              <p>
+                We follow up on earlier conversations while we start new ones. For Mattan, we wrote posts from
+                his sales calls and reached out to founders active in ecommerce discussions on LinkedIn.
+              </p>
+            )}
           </div>
           <div className="cal-scene">
             <div className="cal-art">
@@ -339,8 +363,8 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
                 <span className="cal-entry">
                   <b>Krack’d Snacks</b>
                   <span>
-                    We followed up <strong>60 days after the review.</strong> The founder confirmed a time for the
-                    call.
+                    We followed up <strong>60 days after the review.</strong> The founder confirmed a time for
+                    the call.
                   </span>
                 </span>
               </button>
@@ -367,11 +391,17 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
           )}
           <div className="proofend">
             <div>
-              <h3>We booked calls with five founders</h3>
-              <p>
-                Mattan’s other three bookings came from <b>Good Candy</b>, <b>Quip Protein Soda</b> and{' '}
-                <b>The Heart Company</b>.
-              </p>
+              {illustrated ? (
+                <h3>How the founder replied</h3>
+              ) : (
+                <>
+                  <h3>We booked calls with five founders</h3>
+                  <p>
+                    Mattan’s other three bookings came from <b>Good Candy</b>, <b>Quip Protein Soda</b> and{' '}
+                    <b>The Heart Company</b>.
+                  </p>
+                </>
+              )}
               <button
                 className="link20"
                 onClick={() => show('storeEvidence')}
@@ -385,22 +415,24 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
                 <Glyph name="network" /> <b>Krack’d Snacks</b>
                 <span>Sep 30, 2026</span>
               </div>
-              <div className="thread-content">{riseMessages.slice(-2)}</div>
+              <div className="thread-content">{riseMessages.slice(illustrated ? -3 : -2)}</div>
               <button onClick={() => show('messages')} data-scan-click="open-messages">
                 Full exchange <Glyph name="right" />
               </button>
             </div>
           </div>
 
-          <div className="fine20">
-            <p>
-              For {company}, we’d keep track of what each buyer is waiting for. When they reach a decision date or
-              announce a relevant change, we can pick up where they left off.
-            </p>
-            <button className="link20" onClick={() => show('risePost')}>
-              A post we published for RISE <Glyph name="up" />
-            </button>
-          </div>
+          {!illustrated && (
+            <div className="fine20">
+              <p>
+                For {company}, we’d keep track of what each buyer is waiting for. When they reach a decision
+                date or announce a relevant change, we can pick up where they left off.
+              </p>
+              <button className="link20" onClick={() => show('risePost')}>
+                A post we published for RISE <Glyph name="up" />
+              </button>
+            </div>
+          )}
         </div>
       </section>
       <section className="scene20" id="handoff" data-scan-section="handoff">
@@ -410,8 +442,8 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
               Know what to ask <span>on the first call.</span>
             </h2>
             <p>
-              You get the conversation and a brief with the buyer’s priorities, the evidence behind them and the
-              questions still open. Here’s what we prepared for{' '}
+              You get the conversation and a brief with the buyer’s priorities, the evidence behind them and
+              the questions still open. Here’s what we prepared for{' '}
               <a href="https://inboundonsteroids.com/case/arch/" target="_blank" rel="noopener">
                 Davorin at ARCH
               </a>
@@ -470,12 +502,14 @@ export function Proof({ show, company, separate }: { separate?: boolean; show: S
           </div>
 
           <div className="fine20">
-            <p>
-              For each call we book you, we’ll separate what the buyer told us from the questions you still need to
-              ask.
-            </p>
+            {!illustrated && (
+              <p>
+                For each call we book you, we’ll separate what the buyer told us from the questions you still
+                need to ask.
+              </p>
+            )}
             <button className="link20" onClick={() => show('roll')} data-scan-click="bookings-evidence">
-              10 client bookings <Glyph name="plus" />
+              {illustrated ? 'See the booking list' : '10 client bookings'} <Glyph name="plus" />
             </button>
           </div>
         </div>

@@ -108,7 +108,7 @@ const common = new Set(
     ' ',
   ),
 );
-function terms(s: string) {
+export function terms(s: string) {
   return new Set(
     (
       s

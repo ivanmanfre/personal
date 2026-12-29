@@ -100,7 +100,9 @@ function Research({ p, show }: { p: StoryEdition; show: Show }) {
         </div>
       ))}
       {!segments.length && (
-        <p>We’d start with the person who hires {p.brand} and check which companies they follow on LinkedIn.</p>
+        <p>
+          We’d start with the person who hires {p.brand} and check which companies they follow on LinkedIn.
+        </p>
       )}
       <button
         className="link20"
@@ -180,8 +182,8 @@ function Trace({ source, people, show }: { source: Signal; people: Signal[]; sho
                     </a>
                     <h4>What we’d verify</h4>
                     <p>
-                      We’d check their responsibilities today, the work their team already handles and whether a
-                      project is coming up.
+                      We’d check their responsibilities today, the work their team already handles and whether
+                      a project is coming up.
                     </p>
                   </>,
                 )
@@ -205,7 +207,15 @@ function Trace({ source, people, show }: { source: Signal; people: Signal[]; sho
     </div>
   );
 }
-export function Pipeline({ fixture, show }: { fixture: JourneyFixture; show: Show }) {
+export function Pipeline({
+  fixture,
+  show,
+  illustrated,
+}: {
+  fixture: JourneyFixture;
+  show: Show;
+  illustrated?: boolean;
+}) {
   const p = useStory(),
     signals = outsideSignals(fixture, p);
   const sources = Array.from(new Set(signals.map((s) => s.postUrl)));
@@ -223,8 +233,9 @@ export function Pipeline({ fixture, show }: { fixture: JourneyFixture; show: Sho
           Build a pipeline <span>for {subject}.</span>
         </h2>
         <p>
-          Each day we check who likes or comments on posts by industry experts and competitors. We research each
-          company before we reach out from your LinkedIn.
+          {illustrated
+            ? 'We find potential buyers through their comments and likes on industry and competitor posts. We check their role and company before reaching out.'
+            : 'Each day we check who likes or comments on posts by industry experts and competitors. We research each company before we reach out from your LinkedIn.'}
         </p>
       </div>
       {sample && (
@@ -251,9 +262,9 @@ export function Pipeline({ fixture, show }: { fixture: JourneyFixture; show: Sho
             </span>
           </div>
           <p>
-            We looked at activity on posts by{' '}
-            {new Intl.ListFormat('en', { type: 'conjunction' }).format(sample.sources)}. We still check fit before
-            contacting anyone.
+            {illustrated ? 'Posts by ' : 'We looked at activity on posts by '}
+            {new Intl.ListFormat('en', { type: 'conjunction' }).format(sample.sources)}
+            {illustrated ? '.' : '. We still check fit before contacting anyone.'}
           </p>
         </div>
       )}
@@ -264,10 +275,12 @@ export function Pipeline({ fixture, show }: { fixture: JourneyFixture; show: Sho
             return <Trace key={link} source={people[0]} people={people} show={show} />;
           })}
           <div className="fine20">
-            <p>
-              That activity tells us which topics caught their attention. We check who makes the decision and
-              what’s on their agenda before suggesting a meeting.
-            </p>
+            {!illustrated && (
+              <p>
+                That activity tells us which topics caught their attention. We check who makes the decision
+                and what’s on their agenda before suggesting a meeting.
+              </p>
+            )}
             <button
               className="link20"
               data-scan-click="sources"
@@ -293,7 +306,7 @@ export function Pipeline({ fixture, show }: { fixture: JourneyFixture; show: Sho
     </section>
   );
 }
-export function Qualification({ show }: { show: Show }) {
+export function Qualification({ show, illustrated }: { show: Show; illustrated?: boolean }) {
   const p = useStory(),
     segments = audiences(p);
   return (
@@ -304,8 +317,9 @@ export function Qualification({ show }: { show: Show }) {
             Save your time <span>for the right calls.</span>
           </h2>
           <p>
-            We handle replies from both sources. We check for existing relationships and open deals so we can leave
-            those conversations with you.
+            {illustrated
+              ? 'We handle replies and leave current clients and open deals with your team.'
+              : 'We handle replies from both sources. We check for existing relationships and open deals so we can leave those conversations with you.'}
           </p>
         </div>
         <div className="crossing">
@@ -319,14 +333,26 @@ export function Qualification({ show }: { show: Show }) {
               <span>They get in touch about a post</span>
             </div>
           </div>
-          <svg className="merge" viewBox="0 0 120 140" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <svg
+            className="merge"
+            viewBox="0 0 120 140"
+            preserveAspectRatio="none"
+            fill="none"
+            aria-hidden="true"
+          >
             <g>
               <path pathLength="1" d="M0 32C55 32 45 70 90 70H120" />
               <path pathLength="1" d="M0 108C55 108 45 70 90 70H120" />
             </g>
             <circle cx="89" cy="70" r="4" />
           </svg>
-          <svg className="bridge" viewBox="0 0 350 72" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <svg
+            className="bridge"
+            viewBox="0 0 350 72"
+            preserveAspectRatio="none"
+            fill="none"
+            aria-hidden="true"
+          >
             <path pathLength="1" d="M81 0C81 43 175 8 175 62" />
             <path pathLength="1" d="M269 0C269 43 175 8 175 62" />
             <circle cx="175" cy="62" r="4" />
@@ -349,8 +375,8 @@ export function Qualification({ show }: { show: Show }) {
           <div className="cross-step">
             <b>Do they want help?</b>
             <p>
-              We ask what they’ve tried, when they need a change and who should join. If they want outside help, we
-              book a call.
+              We ask what they’ve tried, when they need a change and who should join. If they want outside
+              help, we book a call.
             </p>
           </div>
         </div>
@@ -363,8 +389,8 @@ export function Qualification({ show }: { show: Show }) {
                 <>
                   <h3>Before we book a call</h3>
                   <p>
-                    We check the buyer’s role, company size and budget against the clients you want to win. You get
-                    their reason for meeting and any open questions before you join.
+                    We check the buyer’s role, company size and budget against the clients you want to win.
+                    You get their reason for meeting and any open questions before you join.
                   </p>
                   {segments.map((s) => (
                     <React.Fragment key={s.label}>

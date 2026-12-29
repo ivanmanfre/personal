@@ -29,6 +29,7 @@ import { publications, scannedImage, hasLetter, usable } from './data';
 import './publishing.css';
 import { Poster, Sheet } from '../v22/Art';
 import { MovingAttachment } from '../v22/MovingAttachment';
+import { isExternal, ownLink, relatedPost } from '../v22/sources';
 import { features, reference, excerpt, delivery, type Feature } from '../v22/editorial';
 import '../v22/publishing.css';
 
@@ -38,7 +39,12 @@ function Cover({ open }: { open: () => void }) {
   const [failed, fail] = useState(false);
   const img = scannedImage(p.coverImage, p.slug, 'cover');
   return (
-    <button className="cover21" onClick={open} aria-label={'Open ' + p.magnet} data-scan-click="resource-open">
+    <button
+      className="cover21"
+      onClick={open}
+      aria-label={'Open ' + p.magnet}
+      data-scan-click="resource-open"
+    >
       {img && !failed ? (
         <img
           src={storageImage(img, 960)}
@@ -64,7 +70,10 @@ function Artwork({ title, page, body }: { title: string; page: number; body?: st
   const color = page ? pal.textOnLight : pal.textOnDark;
   const long = title.length > 74;
   return (
-    <span className={'art21 ' + (page ? 'inner21' : 'front21')} style={{ backgroundColor: ground, color: ink }}>
+    <span
+      className={'art21 ' + (page ? 'inner21' : 'front21')}
+      style={{ backgroundColor: ground, color: ink }}
+    >
       <span className="imprint21">
         <BrandMark ground={ground} height={22} />
         {page > 0 && <span>{String(page + 1).padStart(2, '0')}</span>}
@@ -98,7 +107,8 @@ function Artwork({ title, page, body }: { title: string; page: number; body?: st
       <b
         style={{
           fontSize:
-            (page ? (long ? 5.1 : 6.9) : Math.min(10.2, Math.max(5.45, 61 / Math.sqrt(title.length + 2)))) + 'cqw',
+            (page ? (long ? 5.1 : 6.9) : Math.min(10.2, Math.max(5.45, 61 / Math.sqrt(title.length + 2)))) +
+            'cqw',
         }}
       >
         {cleanCopy(title)}
@@ -326,15 +336,11 @@ export function Publishing({
     usable(p.message) &&
     p.message.length < 625 &&
     !/https?:|\b(?:alex|example|sample|mock)\b|\[.+?\]/i.test(p.message);
-  // Keep the chapter introduction stable when previewing different formats.
-  // Only attribute a source when the matching approved draft is present.
-  const ref = illustrated
-    ? reference(
-        p.publishingSource,
-        p,
-        posts.find((post) => post.kind === p.publishingSource?.kind),
-      )
-    : undefined;
+  // Citations follow the selected draft. An outside reaction can't source a founder post.
+  const citation = illustrated ? reference(p.publishingSource, p, item) : undefined;
+  const activity = citation && ownLink(citation.url, p.founderName)?.activity;
+  const ref = activity && !isExternal(f, activity) ? citation : undefined;
+  const related = illustrated && !ref ? relatedPost(f, p, item) : undefined;
   const actions = posts.some((post) => post.kind === 'document');
   const kit = illustrated && inbound ? delivery(p) : undefined;
   const poster = <Poster photo={photo} actions={actions} />;
@@ -404,8 +410,11 @@ export function Publishing({
             </h2>
             {illustrated ? (
               <p>
-                {ref ? (
+                We turn your sales calls into <strong>five posts a week.</strong> We write, design and publish
+                them, then handle replies.
+                {ref && (
                   <>
+                    {' '}
                     {ref.question} We’d turn{' '}
                     <a
                       className="origin22"
@@ -420,12 +429,23 @@ export function Publishing({
                     </a>{' '}
                     into {ref.benefit}
                   </>
-                ) : (
+                )}
+                {related && (
                   <>
-                    We take questions from your sales calls and show potential clients how you’d solve them.
+                    {' '}
+                    <a
+                      className="origin22"
+                      data-scan-click="post-origin"
+                      href={related.url}
+                      title={related.label}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Your related post{'\u00a0'}
+                      <ArrowUpRight size={14} />
+                    </a>
                   </>
-                )}{' '}
-                We write, design and publish <strong>five posts a week.</strong>
+                )}
               </p>
             ) : (
               <p>
@@ -607,19 +627,16 @@ export function Publishing({
                       'When a reader asks for it'
                     )}
                   </h3>
-                  <p>
-                    {illustrated ? (
-                      <>
-                        {kit?.description || 'We send the resource privately and ask what they’re working on.'}{' '}
-                        We check their role, company and project before offering a call.
-                      </>
-                    ) : (
-                      <>
-                        We send the resource privately, then ask what they’re working on. If the project fits{' '}
-                        {p.brand}, we arrange a call.
-                      </>
-                    )}
-                  </p>
+                  {illustrated ? (
+                    (kit?.description || !canReply) && (
+                      <p>{kit?.description || 'We send it by DM and ask how they plan to use it.'}</p>
+                    )
+                  ) : (
+                    <p>
+                      We send the resource privately, then ask what they’re working on. If the project fits{' '}
+                      {p.brand}, we arrange a call.
+                    </p>
+                  )}
                   {canReply && controls}
                   {(illustrated || !canReply) && (
                     <button
@@ -627,8 +644,7 @@ export function Publishing({
                       onClick={readResource}
                       data-scan-click={illustrated ? 'resource-open' : 'resource-detail'}
                     >
-                      {kit ? 'Open the kit · ' + kit.label : 'Open the resource'}{' '}
-                      <Glyph name="right" />
+                      {kit ? 'Open the kit' : 'Open the resource'} <Glyph name="right" />
                     </button>
                   )}
                 </>
@@ -636,8 +652,9 @@ export function Publishing({
                 <>
                   <h3>When a reader has a question</h3>
                   <p>
-                    We check their role and company, then follow up privately about the problem they raised. If
-                    they want help, we book time with you.
+                    {illustrated
+                      ? 'We reply on your behalf and take project questions to DMs.'
+                      : 'We check their role and company, then follow up privately about the problem they raised. If they want help, we book time with you.'}
                   </p>
                 </>
               )}
