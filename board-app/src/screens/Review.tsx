@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock3, Image, Link2, ListChecks, MessageCircle, MessageSquareText, PenLine, Play, Undo2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock3, Image, Link2, ListChecks, MessageCircle, MessageSquareText, Monitor, PenLine, Play, Smartphone, Undo2, X } from 'lucide-react';
 import type { Model, Post } from '../data/model';
 import { feedbackFor, formatOf } from '../data/overview';
 import { nextInReview, reviewState, type ReviewState } from '../data/feedback';
@@ -10,7 +10,7 @@ import { LinkedInPost } from '../ui/LinkedInPost';
 import { Comments } from '../ui/Comments';
 import { DiscussionTabs } from '../ui/discussion';
 import { useDiscussion } from '../ui/useDiscussion';
-import { Thumb, useIsPhone } from '../ui/kit';
+import { Thumb, useIsPhone, useMedia } from '../ui/kit';
 import { Why } from './Focus';
 import logo from '../brand/swish.png';
 
@@ -57,11 +57,20 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
   const [receipt, setReceipt] = useState<{ id: string; action: 'approved' | 'requested' | 'later' }>();
   const [error, setError] = useState('');
   const phone = useIsPhone();
+  const stacked = useMedia('(max-width: 935px)');
+  const picker = useRef<HTMLDialogElement>(null);
+  // The toolbar sets a reading preference for the batch. "…more" and links
+  // from the comments expand just the current post.
+  const [fullBatch, setFullBatch] = useState(false);
+  const [phoneWidth, setPhoneWidth] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const full = fullBatch || expanded;
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const post = queue[idx];
   const layout = useRef<HTMLDivElement>(null);
-  const d = useDiscussion(post?.id || '', layout);
+  const reveal = () => setExpanded(true);
+  const d = useDiscussion(post?.id || '', layout, false, reveal);
   const all = [...m.comments, ...local.comments];
   const feedback = feedbackFor(all, isResolved);
   const states = queue.map(p => p.id === saving?.id ? saving.prior : reviewState(current.get(p.id), statusOf, !!feedback.get(p.id)?.requested, later.has(p.id)));
@@ -85,12 +94,21 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
     return () => { document.body.style.overflow = overflow; opener?.focus({ preventScroll: true }); };
   }, []);
   useEffect(() => {
-    panel.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
     if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
   }, [idx, summary]);
 
+  const pick = () => {
+    const dialog = picker.current;
+    if (!dialog) return;
+    dialog.showModal();
+    const current = dialog.querySelector<HTMLButtonElement>('[aria-current="step"]');
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
   const show = (i: number) => {
     if (i < 0 || i >= queue.length) return;
+    picker.current?.close();
+    if (i !== idx) setExpanded(false);
     setError(''); setSummary(false); setIdx(i); setEditing(false);
     d.setChat(false); d.setTab('comments');
   };
@@ -138,6 +156,7 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (picker.current?.open) return;
       const el = e.target as HTMLElement;
       if (e.key === 'Tab' && panel.current) {
         const list = [...panel.current.querySelectorAll<HTMLElement>('a[href],button:enabled,textarea,input,select,video[controls]')].filter(x => x.offsetParent);
@@ -153,7 +172,7 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (editing) return;
-        if (phone && d.chat) d.setChat(false); else if (summary && queue.length) show(idx); else onClose();
+        if (stacked && d.chat) d.setChat(false); else if (summary && queue.length) show(idx); else onClose();
         return;
       }
       if (!visible || locked || el.closest('video,[data-testid="slides"],[role="listbox"]')) return;
@@ -174,6 +193,12 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
 
   const format = post && formatOf(post);
   const hasMedia = post && !!(post.image || post.videoUrl);
+  const readAs = (showAll: boolean) => {
+    setExpanded(false);
+    setFullBatch(showAll);
+    d.setArt(false);
+    panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
+  };
   const jumpMedia = () => {
     d.setArt(!d.art);
     panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
@@ -195,11 +220,14 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
       <div className="review-brand"><img alt="SwishDM" src={logo}/><span>Post review</span></div>
       {visible && <div className="review-nav">
         <button disabled={locked || idx === 0} onClick={() => show(idx - 1)} aria-label="Previous post"><ChevronLeft size={17}/></button>
-        <span aria-live="polite" data-testid="focus-counter">Post {idx + 1} of {queue.length}
-          {phone && <span className="phone-progress" aria-hidden>
-            {queue.map((p,i) => <i key={p.id} data-state={states[i]} data-current={i === idx}/>)}
-          </span>}
-        </span>
+        <button className="review-picker" onClick={pick} disabled={locked} aria-haspopup="dialog" title="Choose a post">
+          <span aria-live="polite" data-testid="focus-counter">Post {idx + 1} of {queue.length}
+            {phone && <span className="phone-progress" aria-hidden>
+              {queue.map((p,i) => <i key={p.id} data-state={states[i]} data-current={i === idx}/>)}
+            </span>}
+          </span>
+          <ChevronDown size={15}/>
+        </button>
         <button disabled={locked} onClick={() => idx + 1 < queue.length ? show(idx + 1) : setSummary(true)}
           aria-label={idx + 1 < queue.length ? 'Next post' : 'Show summary'}><ChevronRight size={17}/></button>
       </div>}
@@ -217,10 +245,12 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
         <Thumb key={post.id} src={post.image} text={post.hook} size={40} rounded={8}/>
         <strong className="clamp-2">{post.title}</strong><ChevronRight size={17}/>
       </button>}
-      <div ref={layout} className="review-layout" data-chat={d.chat} data-edit={editing}>
+      <dialog ref={picker} className="review-queue" aria-label="Choose a post"
+        onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <nav className="review-rail" aria-label="Drafts in review">
           <div className="batch-progress">
             <h2>{subset ? 'This batch' : 'Review queue'}</h2>
+            <button className="review-close" aria-label="Close queue" onClick={() => picker.current?.close()}><X size={17}/></button>
             <p><span>{handled} of {queue.length} reviewed</span>{count('later') > 0 && <span>{count('later')} later</span>}</p>
             <div className="batch-meter" aria-hidden>{queue.map((p,i) => <i key={p.id} data-state={states[i]}/>)}</div>
           </div>
@@ -242,17 +272,31 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
           {firstLeft >= 0 && count('later') > 0 && <button className="rail-summary" disabled={locked}
             onClick={() => show(states.indexOf('later'))}>Revisit later posts <ArrowRight size={16}/></button>}
         </nav>
-        <section className="review-preview scroll-quiet" data-art={d.art && !editing} key={post.id} aria-label="LinkedIn preview">
+      </dialog>
+      <div ref={layout} className="review-layout" data-chat={d.chat} data-edit={editing}>
+        <section className="review-preview scroll-quiet" data-art={d.art && !editing} data-narrow={!phone && phoneWidth && !d.art && !editing} key={post.id} aria-label="LinkedIn preview">
           <div className="review-inner">
             <div className="preview-tools">
-              <span>{post.format}</span>
+              {editing || d.art ? <span>{editing ? 'Edit post' : post.format}</span> :
+                <div className="preview-mode" role="group" aria-label="LinkedIn preview">
+                  <button aria-pressed={!full} onClick={() => readAs(false)} aria-label="Feed preview">
+                    <span className="network-mark" aria-hidden>in</span><span>Feed<span className="mode-long"> preview</span></span>
+                  </button>
+                  <button aria-pressed={full} onClick={() => readAs(true)} title="Keep the full text open for this batch">Full post</button>
+                </div>}
+              {!phone && !editing && !d.art && <button onClick={() => {
+                setPhoneWidth(!phoneWidth);
+                panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
+              }} data-testid="preview-width" title={phoneWidth ? 'Show at desktop width' : 'Show at phone width'}>
+                {phoneWidth ? <><Monitor size={15}/> Desktop</> : <><Smartphone size={15}/> Phone</>}
+              </button>}
               {hasMedia && !editing && <button onClick={jumpMedia}>{d.art ? <ArrowLeft size={14}/> : post.videoUrl ? <Play size={14}/> : <Image size={14}/>}
                 {d.art ? 'Back to post' : format === 'Video' ? 'Watch video' : format === 'Carousel' ? 'View slides' : 'View image'}</button>}
               {eligible && !editing && <button disabled={locked} onClick={() => { d.setArt(false); setEditing(true); }} data-testid="focus-edit"><PenLine size={15}/> Edit <kbd>E</kbd></button>}
             </div>
-            <h2>{post.title}</h2>
             <ReviewCard post={post} approve={accept} later={skip} enabled={phone && !reduce && actionable && !d.chat && !d.art}>
               <LinkedInPost post={post} model={m} notes={!editing} editing={editing} onEditDone={() => setEditing(false)}
+                feed={{ full, reveal, art: d.art }}
                 active={d.active} changes onLineMarker={d.openThread} onAnnotate={i => d.note(post, i)} onMedia={d.media}/>
             </ReviewCard>
           </div>
@@ -263,7 +307,9 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
         </aside>
       </div>
       <footer className="review-dock" data-chat={d.chat}>
-        <div className="dock-notice">{banner || <span className="dock-help">{canApprove ? 'Select any line to leave a note' : 'You can read and comment.'}</span>}</div>
+        <div className="dock-notice">{banner || <span className="dock-help">{canApprove ? handled + ' of ' + queue.length + ' reviewed' : 'You can read and comment.'}
+          {canApprove && <span className="batch-meter" aria-hidden>{queue.map((p,i) => <i key={p.id} data-state={states[i]}/>)}</span>}
+        </span>}</div>
         {editing ? <span className="review-hint">Save or cancel your edit in the post.</span> :
           <div className="decision-tools">
             <button className="review-tool" onClick={skip} disabled={locked}>{eligible && state !== 'requested' ? 'Later' : 'Continue'}<ArrowRight size={16}/></button>

@@ -5,7 +5,7 @@ import type { Post } from '../data/model';
 
 export type Discussion = ReturnType<typeof useDiscussion>;
 
-export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>, comments = false) {
+export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>, comments = false, revealCopy?: () => void) {
   const { feedbackDrafts, model, local, isResolved } = useLocal();
   const visible = !!id && !!model.theme.edition;
   useEffect(() => {
@@ -70,6 +70,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const active = line || (target && 'quote' in target ? 'l' + target.index : null);
   const openThread = (noteId: string) => { setReplyTo(null); setChat(true); setTab('comments'); setFocusNote(noteId); };
   const locate = (key: string) => {
+    revealCopy?.();
     setChat(false); setLine(key); setArt(false);
     requestAnimationFrame(() => {
       const row = root.current?.querySelector<HTMLElement>('[data-anchor="' + key + '"]');

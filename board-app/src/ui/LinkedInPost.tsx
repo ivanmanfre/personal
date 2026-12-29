@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Ellipsis, Globe, MessageCircle, Plus, Repeat
 import type { Model, Post } from '../data/model';
 import { fmtWhen } from '../data/model';
 import { lineKey, pinsOf, reviewOf } from '../data/review';
+import { feedOpening, moreLabel } from '../data/feed';
+import jonathan from '../../../public/content-system/jonathan-portrait.jpg';
 import { useLocal } from '../data/store';
 import { Artwork, type Annotation } from './Artwork';
 import { videoTime, type NoteTarget } from '../data/feedback';
@@ -24,8 +26,9 @@ export const charCount = (s: string) => [...s].length;
      with its changes marked (removed words struck through, added words tinted) or the final text alone.
      Line notes keep their numbered pin on the line they were written on, also when that line was reworded
      or removed. `active` is the pin a thread beside the post points at: `l<line>` or `d<removed line>`. */
-export function LinkedInPost({ post, model, notes = false, compact = false, editing = false, onEditDone, active = null, onLineMarker, changes = false, onAnnotate, onMedia }: {
+export function LinkedInPost({ post, model, notes = false, compact = false, editing = false, onEditDone, active = null, onLineMarker, changes = false, onAnnotate, onMedia, feed }: {
   post: Post; model: Model; notes?: boolean; compact?: boolean;
+  feed?: { full: boolean; reveal: () => void; art: boolean };
   editing?: boolean; onEditDone?: () => void;
   onAnnotate?: (index: number) => void; onMedia?: (target: NoteTarget) => void;
   active?: string | null; onLineMarker?: (noteId: string) => void; changes?: boolean;
@@ -41,7 +44,7 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
   const pins = pinsOf(quoted, body, rv, isResolved);
   const notesAt = (key: string) => quoted.filter(c => pins.get(c.id)?.key === key);
   const [showCh, setShowCh] = useState(true);
-  const review = editing || !showCh ? null : rv;
+  const review = editing || !showCh || (feed && !feed.full) ? null : rv;
   const [openLine, setOpenLine] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const [needIn, setNeedIn] = useState(false);
@@ -159,16 +162,28 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
 
   const when = post.publishedAt ? fmtWhen(post.publishedAt, model.theme.tz).day : post.scheduledAt ? fmtWhen(post.scheduledAt, model.theme.tz).day : 'Draft';
   const f = model.founder;
+  const avatar = f.avatar || (model.theme.edition === 'swish' && f.name === 'Jonathan Kiekbusch' ? jonathan : undefined);
+  const mediaTools = onMedia && !editing && (post.image || post.videoUrl) && (
+    <div className="artwork-note" data-testid="media-note">
+      {!post.videoUrl && <span>Tap the artwork to pin a note</span>}
+      <button onClick={() => {
+        video.current?.pause();
+        onMedia({ media: post.videoUrl ? videoTime(video.current?.currentTime || 0) : post.images.length > 1 ? 'On slide ' + (slide + 1) : 'On the image' });
+      }}><MessageCircle size={14}/>
+        {post.videoUrl ? 'Comment at current time' : post.images.length > 1 ? 'Comment on slide ' + (slide + 1) : 'Comment on image'}
+      </button>
+    </div>
+  );
 
   const counts = rv ? [rv.removed && `${rv.removed} removed`, rv.added && `${rv.added} added`, rv.reworded && `${rv.reworded} reworded`].filter(Boolean).join(' · ') : '';
-  const card = (
+  const card = (<>
     <article
       className="li-card relative bg-white text-[rgba(0,0,0,0.9)] font-li rounded-[10px] border"
       style={{ borderColor: editing ? 'var(--accent)' : '#DCDAD5', colorScheme: 'light' }}
       data-testid="li-card" data-post={post.id}
     >
       <header className="flex items-start gap-2.5 px-4 pt-3.5 pb-2">
-        <Avatar name={f.name || model.company} src={f.avatar} size={48} tone="accent" />
+        <Avatar name={f.name || model.company} src={avatar} size={48} tone="accent" />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[14px] font-semibold text-[rgba(0,0,0,0.9)] truncate">{f.name || model.company}</div>
           <div className="text-[12px] text-[rgba(0,0,0,0.6)] truncate mt-0.5">{f.headline}</div>
@@ -207,24 +222,16 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
                   return row(b.line, b.text, k);
                 });
               })()
-            : lines.map((raw, i) => (!raw.trim() ? <div key={i} className="h-[20px]" /> : row(i, raw, i)))}
-          {post.lmKeyword && (
+            : feed && !feed.full
+              ? <FeedOpening body={body} renderLine={row} reveal={() => { setShowCh(false); feed.reveal(); }}/>
+              : lines.map((raw, i) => (!raw.trim() ? <div key={i} className="h-[20px]" /> : row(i, raw, i)))}
+          {post.lmKeyword && (!feed || feed.full) && (
             <div className="mt-3 text-[12.5px] text-[rgba(0,0,0,0.6)]">People who comment <span className="font-semibold text-[rgba(0,0,0,0.85)]">{post.lmKeyword}</span> get {post.lmTitle || 'the resource'} by message.</div>
           )}
         </div>
       )}
 
-      {onMedia && !editing && (post.image || post.videoUrl) && (
-        <div className="artwork-note" data-testid="media-note">
-          {!post.videoUrl && <span>Tap the artwork to pin a note</span>}
-          <button onClick={() => {
-            video.current?.pause();
-            onMedia({ media: post.videoUrl ? videoTime(video.current?.currentTime || 0) : post.images.length > 1 ? 'On slide ' + (slide + 1) : 'On the image' });
-          }}><MessageCircle size={14}/>
-            {post.videoUrl ? 'Comment at current time' : post.images.length > 1 ? 'Comment on slide ' + (slide + 1) : 'Comment on image'}
-          </button>
-        </div>
-      )}
+      {(!feed || feed.art) && mediaTools}
       {post.videoUrl ? (
         <div className="relative border-t bg-black" style={{ borderColor: '#EBE9E4' }}>
           <video ref={video} src={post.videoUrl} poster={post.image} controls playsInline preload="metadata" className="block w-full h-auto max-h-[78vh] bg-black" data-testid="post-video" />
@@ -256,7 +263,7 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
 
       {post.firstComment && (
         <div className="flex items-start gap-2 px-4 pt-2.5 pb-3 border-t" style={{ borderColor: '#EBE9E4' }} data-testid="first-comment">
-          <Avatar name={f.name || model.company} src={f.avatar} size={32} tone="accent" />
+          <Avatar name={f.name || model.company} src={avatar} size={32} tone="accent" />
           <div className="min-w-0 flex-1 rounded-[8px] px-3 py-2" style={{ background: '#F2F0EB' }}>
             <div className="flex items-baseline gap-1.5 min-w-0">
               <span className="text-[13px] font-semibold text-[rgba(0,0,0,0.9)] truncate">{f.name || model.company}</span>
@@ -278,6 +285,8 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
         </div>
       )}
     </article>
+    {feed && !feed.art && mediaTools}
+    </>
   );
   if (!rv || editing) return card;
   return (
@@ -285,16 +294,54 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
       <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border hair bg-sunk pl-3.5 pr-2 py-2" data-testid="changes-bar">
         <div className="min-w-[200px] flex-1">
           <div className="text-[13px] font-semibold text-ink">Text changed after {model.theme.mode === 'team' ? "your team's" : 'your'} review{rv.at ? ` · ${fmtWhen(rv.at, model.theme.tz).day}` : ''}</div>
-          <div className="text-[12px] text-mute">{counts ? `Lines: ${counts}. ` : ''}{showCh ? 'Struck text was removed, tinted text is new.' : 'This is the text that goes out.'}</div>
+          <div className="text-[12px] text-mute">{counts ? `Lines: ${counts}. ` : ''}{review ? 'Struck text was removed, tinted text is new.' : 'This is the text that goes out.'}</div>
         </div>
         <div className="ch-seg" role="group" aria-label="How to show the text">
-          <button type="button" aria-pressed={showCh} onClick={() => setShowCh(true)} data-testid="changes-on">Changes</button>
-          <button type="button" aria-pressed={!showCh} onClick={() => setShowCh(false)} data-testid="changes-off">Final text</button>
+          <button type="button" aria-pressed={!!review} onClick={() => { feed?.reveal(); setShowCh(true); }} data-testid="changes-on">Changes</button>
+          <button type="button" aria-pressed={!review} onClick={() => { feed?.reveal(); setShowCh(false); }} data-testid="changes-off">Final text</button>
         </div>
       </div>
       {card}
     </div>
   );
+}
+
+function FeedOpening({ body, renderLine, reveal }: {
+  body: string; reveal: () => void;
+  renderLine: (index: number, text: ReactNode, key: number) => ReactNode;
+}) {
+  const measure = useRef<HTMLSpanElement>(null);
+  const [intro, setIntro] = useState(body);
+  useLayoutEffect(() => {
+    const el = measure.current!;
+    const fit = () => {
+      if (!el.clientWidth) return;
+      const limit = Math.round(parseFloat(getComputedStyle(el).lineHeight) * 3);
+      setIntro(feedOpening(body, text => {
+        el.textContent = text;
+        return el.scrollHeight <= limit;
+      }));
+      el.textContent = '';
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    document.fonts.addEventListener('loadingdone', fit);
+    return () => { observer.disconnect(); document.fonts.removeEventListener('loadingdone', fit); };
+  }, [body]);
+  // Only render the visible rows. A hidden paragraph must never receive keyboard focus.
+  const lines = intro.split('\n');
+  return <>
+    <span ref={measure} className="feed-measure" aria-hidden/>
+    {lines.map((line, i) => {
+      const more = i === lines.length - 1 && intro !== body;
+      if (!line.trim() && !more) return <div key={i} className="h-[20px]"/>;
+      return renderLine(i, <>{line}{more && <button className="feed-more" type="button"
+        aria-label="Show more of this post" onClick={e => { e.stopPropagation(); reveal(); }}>
+        {'\u00a0' + moreLabel}
+      </button>}</>, i);
+    })}
+  </>;
 }
 
 /** Turns web addresses in a comment into links. A link the comment lacks is added at the end. */
