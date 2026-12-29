@@ -12,6 +12,7 @@ import {
   FileText,
   Images,
   AlignLeft,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type { JourneyFixture } from '../../../../dev/scan-walkthrough/journey/model';
 import { useStory } from '../../context';
@@ -24,8 +25,12 @@ import { Avatar } from '../Audience';
 import { Glyph } from '../Glyph';
 import { shorten } from '../research';
 import { Reader } from './Reader';
-import { publications, scannedImage, hasLetter, usable, type Publication } from './data';
+import { publications, scannedImage, hasLetter, usable } from './data';
 import './publishing.css';
+import { Poster, Sheet } from '../v22/Art';
+import { MovingAttachment } from '../v22/MovingAttachment';
+import { features, reference, excerpt, delivery, type Feature } from '../v22/editorial';
+import '../v22/publishing.css';
 
 type Show = (n: React.ReactNode) => void;
 function Cover({ open }: { open: () => void }) {
@@ -107,10 +112,17 @@ function Artwork({ title, page, body }: { title: string; page: number; body?: st
     </span>
   );
 }
-function Document({ show }: { show: Show }) {
+function Document({ show, illustrated }: { show: Show; illustrated?: boolean }) {
   const { slides } = useStory();
   const [page, setPage] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
+  const pages = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = pages.current;
+    if (illustrated && host?.contains(document.activeElement)) {
+      host.querySelector<HTMLButtonElement>('button[aria-hidden="false"]')?.focus({ preventScroll: true });
+    }
+  }, [page, illustrated]);
   const move = (d: number) => setPage((i) => Math.max(0, Math.min(slides.length - 1, i + d)));
   return (
     <div
@@ -142,7 +154,7 @@ function Document({ show }: { show: Show }) {
         start.current = null;
       }}
     >
-      <div className="leaves21" style={{ transform: 'translate3d(' + -100 * page + '%,0,0)' }}>
+      <div ref={pages} className="leaves21" style={{ transform: 'translate3d(' + -100 * page + '%,0,0)' }}>
         {slides.map((s, i) => (
           <button
             key={i}
@@ -163,7 +175,7 @@ function Document({ show }: { show: Show }) {
               )
             }
           >
-            <Artwork page={i} title={s.title} body={s.body} />
+            {illustrated ? <Sheet page={i} /> : <Artwork page={i} title={s.title} body={s.body} />}
           </button>
         ))}
       </div>
@@ -194,11 +206,27 @@ function Document({ show }: { show: Show }) {
     </div>
   );
 }
-function FeedBody({ item, show, open }: { item: Publication; show: Show; open: () => void }) {
+function FeedBody({
+  item,
+  show,
+  open,
+  visual,
+  illustrated,
+}: {
+  item: Feature;
+  show: Show;
+  open: () => void;
+  visual?: React.ReactNode;
+  illustrated: boolean;
+}) {
   const [expanded, toggle] = useState(false);
   const text = item.kind === 'text';
   const lead = item.copy.split(/\n\s*\n/)[0];
-  const teaser = text ? item.copy : shorten(lead.length < 59 ? item.copy : lead, 162);
+  const teaser = text
+    ? item.copy
+    : illustrated
+      ? excerpt(item.copy)
+      : shorten(lead.length < 59 ? item.copy : lead, 162);
   return (
     <>
       <div className={'nativeCopy21' + (expanded || text ? ' fullCopy21' : '')}>
@@ -212,15 +240,24 @@ function FeedBody({ item, show, open }: { item: Publication; show: Show; open: (
           </>
         )}
       </div>
-      {item.kind === 'resource' && <Cover open={open} />}
-      {item.kind === 'document' && <Document show={show} />}
+      {visual || (item.kind === 'resource' && <Cover open={open} />)}
+      {item.kind === 'document' && <Document show={show} illustrated={illustrated} />}
     </>
   );
 }
 
-export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show: Show }) {
+export function Publishing({
+  fixture: f,
+  show,
+  illustrated = false,
+}: {
+  fixture: JourneyFixture;
+  show: Show;
+  illustrated?: boolean;
+}) {
   const p = useStory(),
-    posts = publications(p);
+    posts: Feature[] = illustrated ? features(p) : publications(p);
+  const photo = f.profileAudit?.avatarUrl || f.founder.avatarUrl;
   const [index, choose] = useState(0);
   const [reply, preview] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -273,11 +310,14 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
     return () => observer.disconnect();
   }, [index]);
   const inbound = item?.kind === 'resource';
-  const cue =
-    inbound &&
-    /^[\p{L}\p{N}_-]{2,20}$/u.test(p.keyword) &&
-    !/^(?:example|sample|keyword|tbd|test)$/i.test(p.keyword) &&
-    (scannedImage(p.coverImage, p.slug, 'cover') || item.copy.includes(p.keyword))
+  const cue = illustrated
+    ? inbound
+      ? p.keyword
+      : ''
+    : inbound &&
+        /^[\p{L}\p{N}_-]{2,20}$/u.test(p.keyword) &&
+        !/^(?:example|sample|keyword|tbd|test)$/i.test(p.keyword) &&
+        (scannedImage(p.coverImage, p.slug, 'cover') || item.copy.includes(p.keyword))
       ? p.keyword
       : '';
   const title = f.founder.headline && usable(f.founder.headline) ? f.founder.headline.trim() : p.brand;
@@ -286,6 +326,53 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
     usable(p.message) &&
     p.message.length < 625 &&
     !/https?:|\b(?:alex|example|sample|mock)\b|\[.+?\]/i.test(p.message);
+  // Keep the chapter introduction stable when previewing different formats.
+  // Only attribute a source when the matching approved draft is present.
+  const ref = illustrated
+    ? reference(
+        p.publishingSource,
+        p,
+        posts.find((post) => post.kind === p.publishingSource?.kind),
+      )
+    : undefined;
+  const actions = posts.some((post) => post.kind === 'document');
+  const kit = illustrated && inbound ? delivery(p) : undefined;
+  const poster = <Poster photo={photo} actions={actions} />;
+  const visual =
+    illustrated && inbound ? (
+      !canReply ? (
+        <div className="surface22">{poster}</div>
+      ) : (
+        <button
+          className="surface22"
+          data-scan-click="preview-cover"
+          aria-label={'Preview the private reply to ' + p.keyword + ', ' + item.title}
+          aria-expanded={reply}
+          onClick={reply ? closeReply : openReply}
+        >
+          {poster}
+        </button>
+      )
+    ) : item?.kind === 'graphic' && item.slide !== undefined ? (
+      <button
+        className="surface22"
+        data-scan-click="graphic-open"
+        aria-label={'Read ' + item.title}
+        onClick={() =>
+          show(
+            <>
+              <h3>{item.title}</h3>
+              <RichText text={item.copy} />
+              {p.slides[item.slide!].points?.map((point, i) => (
+                <p key={i}>{point}</p>
+              ))}
+            </>,
+          )
+        }
+      >
+        <Sheet graphic photo={photo} page={item.slide} />
+      </button>
+    ) : null;
   const controls = (
     <button
       className="link20 follow21"
@@ -298,22 +385,54 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
     </button>
   );
   return (
-    <section id="publishing" data-scan-section="content" className="scene20">
+    <section
+      id="publishing"
+      data-publishing-version={illustrated ? '22' : undefined}
+      data-scan-section="content"
+      className="scene20"
+    >
       <div className="wrap">
         <div className="chapter21">
           <span>Publishing</span>
           <i />
           On {f.founder.firstName}’s LinkedIn
         </div>
-        <div className={'studio21' + (!item ? ' sparse21' : '')}>
+        <div className={'studio21' + (illustrated ? ' press22' : '') + (!item ? ' sparse21' : '')}>
           <div className="story21">
             <h2>
               Give buyers a reason <span>to come to you.</span>
             </h2>
-            <p>
-              We turn the questions you answer on sales calls into <strong>five posts a week.</strong> We write,
-              design and publish them on your profile, then handle the replies.
-            </p>
+            {illustrated ? (
+              <p>
+                {ref ? (
+                  <>
+                    {ref.question} We’d turn{' '}
+                    <a
+                      className="origin22"
+                      data-scan-click="post-origin"
+                      href={ref.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {ref.topic}
+                      {'\u00a0'}
+                      <ArrowUpRight size={14} />
+                    </a>{' '}
+                    into {ref.benefit}
+                  </>
+                ) : (
+                  <>
+                    We take questions from your sales calls and show potential clients how you’d solve them.
+                  </>
+                )}{' '}
+                We write, design and publish <strong>five posts a week.</strong>
+              </p>
+            ) : (
+              <p>
+                We turn the questions you answer on sales calls into <strong>five posts a week.</strong> We
+                write, design and publish them on your profile, then handle the replies.
+              </p>
+            )}
           </div>
           {item && (
             <div className="rack21">
@@ -341,7 +460,14 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                 }}
               >
                 {posts.map((post, i) => {
-                  const Icon = post.kind === 'resource' ? FileText : post.kind === 'document' ? Images : AlignLeft;
+                  const Icon =
+                    post.kind === 'resource'
+                      ? FileText
+                      : post.kind === 'document'
+                        ? Images
+                        : post.kind === 'graphic'
+                          ? ImageIcon
+                          : AlignLeft;
                   return (
                     <button
                       type="button"
@@ -353,7 +479,12 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                     >
                       <Icon size={19} strokeWidth={1.7} />
                       <span>
-                        <small>{post.label}</small>
+                        <small>
+                          {post.label}
+                          {post.kind === 'graphic' && (
+                            <span className="from22"> · From slide {post.slide! + 1}</span>
+                          )}
+                        </small>
                         {post.title}
                       </span>
                       <ArrowDownRight size={21} />
@@ -361,6 +492,12 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                   );
                 })}
               </div>
+              {illustrated && (
+                <div className="mobileTitle22" aria-live="polite">
+                  {item.kind === 'graphic' && <span>Slide {item.slide! + 1} · </span>}
+                  {item.title}
+                </div>
+              )}
             </div>
           )}
           {item && (
@@ -377,7 +514,8 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                     <b>{f.founder.name}</b>
                     <span title={title}>{title}</span>
                     <span>
-                      Anyone on LinkedIn · <Globe2 size={13} strokeWidth={2.1} />
+                      {illustrated ? 'Post preview' : 'Anyone on LinkedIn'} ·{' '}
+                      <Globe2 size={13} strokeWidth={2.1} />
                     </span>
                   </div>
                   <button
@@ -405,7 +543,13 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                   className="swap21"
                   style={{ '--side': direction * 14 + 'px' } as React.CSSProperties}
                 >
-                  <FeedBody item={item} show={show} open={readResource} />
+                  <FeedBody
+                    item={item}
+                    show={show}
+                    open={readResource}
+                    illustrated={illustrated}
+                    visual={visual}
+                  />
                 </div>
                 <div className="social21">
                   <span aria-hidden="true">
@@ -439,7 +583,15 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                   </span>
                 </div>
               </article>
-              {reply && canReply && <Reader fixture={f} close={closeReply} open={readResource} />}
+              {reply && canReply && (
+                <Reader
+                  fixture={f}
+                  close={closeReply}
+                  open={readResource}
+                  thumbnail={illustrated ? <MovingAttachment>{poster}</MovingAttachment> : null}
+                  fileLabel={kit?.label}
+                />
+              )}
             </div>
           )}
           <div className="path21" aria-live="polite">
@@ -456,14 +608,27 @@ export function Publishing({ fixture: f, show }: { fixture: JourneyFixture; show
                     )}
                   </h3>
                   <p>
-                    We send the resource privately, then ask what they’re working on. If the project fits {p.brand}
-                    , we arrange a call.
+                    {illustrated ? (
+                      <>
+                        {kit?.description || 'We send the resource privately and ask what they’re working on.'}{' '}
+                        We check their role, company and project before offering a call.
+                      </>
+                    ) : (
+                      <>
+                        We send the resource privately, then ask what they’re working on. If the project fits{' '}
+                        {p.brand}, we arrange a call.
+                      </>
+                    )}
                   </p>
-                  {canReply ? (
-                    controls
-                  ) : (
-                    <button className="link20" onClick={readResource} data-scan-click="resource-detail">
-                      Open the resource <Glyph name="right" />
+                  {canReply && controls}
+                  {(illustrated || !canReply) && (
+                    <button
+                      className="link20"
+                      onClick={readResource}
+                      data-scan-click={illustrated ? 'resource-open' : 'resource-detail'}
+                    >
+                      {kit ? 'Open the kit · ' + kit.label : 'Open the resource'}{' '}
+                      <Glyph name="right" />
                     </button>
                   )}
                 </>

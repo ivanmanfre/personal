@@ -24,6 +24,9 @@ export interface ContentBrainMap {
 }
 /** Reviewed editorial content, bound to one scan. Counts always come from the audit. */
 export interface StoryEdition {
+ /** Optional, reviewed attribution for a specific draft in this edition. */
+ publishingSource?: {slug:string;founderName:string;topic:string;url:string;kind:'resource'|'document'|'text';question:string;benefit:string};
+ plainPostTitle?: string;
  voiceSources?: {kind:'LinkedIn'|'LinkedIn video'|'Podcast'|'Interview'|'YouTube';url:string;seconds?:number}[];
  version: 1;
  /** 'role': the example reader has no name (server-stamped by plan A); absent = named reader as before. */

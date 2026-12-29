@@ -10,10 +10,14 @@ export function Reader({
   fixture,
   close,
   open,
+  thumbnail,
+  fileLabel,
 }: {
   fixture: JourneyFixture;
   close: () => void;
   open: () => void;
+  thumbnail?: React.ReactNode;
+  fileLabel?: string;
 }) {
   const p = useStory();
   const pane = useRef<HTMLDivElement>(null);
@@ -50,8 +54,11 @@ export function Reader({
           <b>{fixture.founder.name}</b>
           <div className="outgoing21">{cleanCopy(p.message)}</div>
           <button className="attachment21" data-scan-click="reply-resource" onClick={open}>
-            <FileText size={23} />
-            <span>{p.magnet}</span>
+            {thumbnail || <FileText size={23} />}
+            <span>
+              {p.magnet}
+              {fileLabel && <small className="file22">{fileLabel} · ZIP</small>}
+            </span>
             <ArrowUpRight size={17} />
           </button>
         </div>

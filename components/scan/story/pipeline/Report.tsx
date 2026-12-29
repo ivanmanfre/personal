@@ -30,8 +30,10 @@ export default function Report({
   fixture: rawFixture,
   edition,
   separate = false,
+  illustrated = false,
 }: {
   separate?: boolean;
+  illustrated?: boolean;
   fixture: JourneyFixture;
   edition: StoryEdition;
 }) {
@@ -40,13 +42,21 @@ export default function Report({
       separate
         ? {
             ...rawFixture,
+            ...(illustrated && rawFixture.profileAudit
+              ? {
+                  profileAudit: {
+                    ...rawFixture.profileAudit,
+                    avatarUrl: scannedImage(rawFixture.profileAudit.avatarUrl, rawFixture.slug, 'avatar'),
+                  },
+                }
+              : {}),
             founder: {
               ...rawFixture.founder,
               avatarUrl: scannedImage(rawFixture.founder.avatarUrl, rawFixture.slug, 'avatar'),
             },
           }
         : rawFixture,
-    [rawFixture, separate],
+    [rawFixture, separate, illustrated],
   );
   const { founder, slug } = fixture;
   const plan = useMemo(
@@ -195,7 +205,7 @@ export default function Report({
             <>
               <Bookings show={evidence} />
               <Outreach fixture={fixture} show={show} />
-              <FounderPosts fixture={fixture} show={show} />
+              <FounderPosts fixture={fixture} show={show} illustrated={illustrated} />
               <Fit show={show} />
             </>
           ) : (

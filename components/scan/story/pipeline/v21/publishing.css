@@ -640,7 +640,7 @@
   color: #0a539e;
   width: 100%;
 }
-.ios-report .attachment21 span {
+.ios-report .attachment21 > span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
