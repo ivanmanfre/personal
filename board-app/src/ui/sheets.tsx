@@ -10,7 +10,7 @@ import { PeopleList } from '../screens/Outreach';
 import { LinkedInPost } from './LinkedInPost';
 import { Sheet, useIsPhone } from './kit';
 import { Comments } from './Comments';
-import { DiscussionTabs } from './discussion';
+import { DiscussionTabs, PreviewToolbar } from './discussion';
 import { useDiscussion } from './useDiscussion';
 import { Sunrise } from './BoardArt';
 import { useNav } from './nav';
@@ -109,6 +109,7 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
     const at = post.scheduledAt;
     setDay(at ? dayKey(at, tz) : addDays(today, 1));
     setTime(at ? wallTime(at, tz) : '09:00');
+    d.setArt(false);
     setPanel(p => (p === 'move' ? null : 'move'));
   };
   const target = day && /^\d{2}:\d{2}$/.test(time) ? wallToUtc(day, time, tz) : '';
@@ -131,6 +132,14 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
   })();
   const nextOpenLabel = nextOpen ? (() => { const w = fmtWhen(nextOpen, tz); return `${w.day}, ${w.time} ${m.theme.tzLabel}`; })() : '';
 
+  const media = !!(post.image || post.videoUrl);
+  const art = d.art && !editing && media;
+  const card = (
+    <LinkedInPost key={post.id} post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} changes
+      active={branded ? d.active : line} onLineMarker={branded ? d.openThread : setFocusNote} notes={branded && !editing}
+      feed={branded ? d.feed : undefined}
+      onAnnotate={branded ? i => d.note(post, i) : undefined} onMedia={branded ? d.media : undefined} />
+  );
   const mobileSchedule = phone && m.theme.edition === 'rise' && canEdit && !editing;
   const dock = mobileSchedule && !panel;
   const picking = mobileSchedule && panel === 'move';
@@ -150,9 +159,9 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
           {post.status === 'needs_ok' && local.approved[post.id] && <button className="btn btn-text btn-sm ml-auto" onClick={() => unapprove(post.id)}><Undo2 size={14} /> Undo</button>}
         </div>
       )}
-      {canEdit && !editing && <button className="btn btn-outline" onClick={() => setEditing(true)} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
+      {canEdit && !editing && <button className="btn btn-outline" onClick={() => { d.setArt(false); setEditing(true); }} data-testid="drawer-edit"><PenLine size={15} /> Edit</button>}
       {(s === 'scheduled' || s === 'buffer') && canEdit && !editing && <button className="btn btn-outline" aria-expanded={panel === 'move'} onClick={openMove} data-testid="drawer-move"><CalendarClock size={15} /> {s === 'buffer' ? 'Schedule' : 'Move'}</button>}
-      {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => setPanel(p => (p === 'photo' ? null : 'photo'))} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
+      {canPhoto && !editing && <button className="btn btn-outline" aria-expanded={panel === 'photo'} onClick={() => { d.setArt(false); setPanel(p => (p === 'photo' ? null : 'photo')); }} data-testid="drawer-photo"><ImageIcon size={15} /> {post.image ? 'Change picture' : 'Add a picture'}</button>}
       {(s === 'buffer' || s === 'scheduled') && m.theme.mode === 'buffer' && canAct && !editing && <button className="btn btn-text" onClick={() => pull(post.id)} data-testid="drawer-pull">Pull</button>}
       {s === 'archived' && pulled && (
         <div className="flex items-center gap-2.5 h-10 pl-4 pr-1.5 rounded-full bg-sunk text-[14px] min-w-0 flex-1" data-testid="pulled-receipt">
@@ -174,7 +183,8 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
       title={<><span className="clamp-2">{post.title}</span>{m.theme.edition === 'rise' && <Sunrise/>}</>}>
       {branded && <DiscussionTabs d={d}/>}
       <div ref={layout} data-chat={d.chat} className={branded ? "post-split" : "pt-5 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8"}>
-        <div ref={preview} className={branded ? "sheet-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
+        <div ref={preview} data-art={branded && art} data-narrow={branded && !phone && d.phoneWidth && !art && !editing}
+          className={branded ? "sheet-preview review-preview scroll-quiet" : "min-w-0 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"}>
           {!dock && !picking && actions}
 
           {panel === 'move' && (
@@ -238,9 +248,10 @@ export function PostSheet({ m, postId, edit: editStart, comments, onClose, onRev
           )}
           {s === 'live' && (!row || !row.measured) && <p className="text-[13px] text-mute">LinkedIn numbers for this post are not in yet.</p>}
 
-          <LinkedInPost key={post.id} post={post} model={m} editing={editing} onEditDone={() => setEditing(false)} changes
-            active={branded ? d.active : line} onLineMarker={branded ? d.openThread : setFocusNote} notes={branded && !editing}
-            onAnnotate={branded ? i => d.note(post, i) : undefined} onMedia={branded ? d.media : undefined} />
+          {branded ? <div className="review-inner">
+            {!editing && <PreviewToolbar post={post} d={d} phone={phone} editing={editing}/>}
+            <div className="review-card">{card}</div>
+          </div> : card}
 
           {m.reviewMode && m.theme.mode !== 'buffer' && (
             <dl className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-3 pt-4 border-t hair">

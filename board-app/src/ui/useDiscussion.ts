@@ -38,6 +38,14 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const [tab, setTab] = useState<'comments' | 'history' | 'details'>('comments');
   const [chat, setChat] = useState(comments);
   const [art, setArt] = useState(false);
+  // Keep the toolbar preference between posts, but expand only this post
+  // when following a quoted comment or clicking “…more”.
+  const [fullPosts, setFullPosts] = useState(false);
+  const [phoneWidth, setPhoneWidth] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const feed = { full: fullPosts || expanded, reveal: () => setExpanded(true), art };
+  const readAs = (full: boolean) => { setExpanded(false); setFullPosts(full); setArt(false); };
+  const resetScroll = () => root.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [focusNote, setFocusNote] = useState<string | null>(null);
   const [line, setLine] = useState<string | null>(null);
@@ -47,7 +55,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const clearFocus = useCallback(() => setFocusNote(null), []);
   const [source, setSource] = useState(id);
   if (source !== id) {
-    setSource(id); setChat(comments); setArt(false); setTab('comments'); setLine(null); setFocusNote(null); setReplyTo(null);
+    setExpanded(false); setSource(id); setChat(comments); setArt(false); setTab('comments'); setLine(null); setFocusNote(null); setReplyTo(null);
   }
   const update = (patch: Partial<Draft>) => {
     const next = { text: '', ...feedbackDrafts.get(id), ...patch };
@@ -70,6 +78,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const active = line || (target && 'quote' in target ? 'l' + target.index : null);
   const openThread = (noteId: string) => { setReplyTo(null); setChat(true); setTab('comments'); setFocusNote(noteId); };
   const locate = (key: string) => {
+    feed.reveal();
     setChat(false); setLine(key); setArt(false);
     requestAnimationFrame(() => {
       const row = root.current?.querySelector<HTMLElement>('[data-anchor="' + key + '"]');
@@ -78,7 +87,7 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
     });
   };
   const media = (target: NoteTarget) => {
-    setArt(true);
+    setArt(true); resetScroll();
     compose({ target });
   };
   const showMedia = (label: string) => {
@@ -99,6 +108,6 @@ export function useDiscussion(id: string, root: RefObject<HTMLDivElement | null>
   const showLine = (key: string) => {
     root.current?.querySelector<HTMLElement>('[data-anchor="' + key + '"]')?.scrollIntoView({ block: 'nearest' });
   };
-  return { id, tab, setTab, art, setArt, chat, setChat, draft, count, update, compose, note, media, jumpMedia, showMedia, showLine, active, locate,
+  return { id, tab, setTab, art, setArt, feed, phoneWidth, setPhoneWidth, readAs, resetScroll, chat, setChat, draft, count, update, compose, note, media, jumpMedia, showMedia, showLine, active, locate,
     openThread, focusNote, clearFocus, setLine, replyTo, setReplyTo };
 }

@@ -111,10 +111,15 @@
   .thread-origin svg { margin-left: auto; flex: none; color: var(--board-link); }
 
   /* The post is the reading surface. A single action bar stays within thumb reach. */
-  .preview-tools { min-height: 44px; gap: 17px; }
+  .review-nav .review-picker { width: auto; padding: 0; gap: 1px; }
+  .review-nav .review-picker svg { width: 14px; }
+  .preview-tools { min-height: 44px; gap: 13px; }
   .preview-tools button, .artwork-note button { min-height: 44px; }
-  .review-preview { padding-top: 4px; }
-  .review-inner h2 { font-size: 22px; text-wrap: pretty; margin-top: 1px; }
+  .preview-mode { background: none; padding: 0; gap: 0; }
+  .preview-mode button { padding-inline: 9px; gap: 5px; }
+  .review-preview { padding-top: 5px; }
+  .feed-more { position: relative; }
+  .feed-more::before { content: ''; position: absolute; inset: -9px 0; }
   .sheet-preview { gap: 12px; padding-bottom: calc(24px + var(--safe-bottom)); }
   :is(.sheet-preview,.review-card) .li-copy { font-size: 15px; line-height: 1.46; overflow-wrap: anywhere; }
   :is(.sheet-preview,.review-card) .li-editor { line-height: 1.46; }
@@ -310,6 +315,11 @@
   .review-menu [data-testid=focus-copy-link] { display: none; }
   .review-nav button { width: 40px; }
 }
+@media (max-width:465px) {
+  .preview-tools .mode-long, .preview-tools > button svg { display: none; }
+  .preview-tools > button { font-size: 13px; font-weight: 700; }
+  .preview-tools > button:last-child { min-width: 36px; justify-content: center; }
+}
 @media (max-width:399px) {
   .decision-tools > .btn-outline svg { display: none; }
   .post-review .discussion-switch svg { display: none; }
@@ -318,6 +328,9 @@
   .decision-tools > .btn { padding-inline: 9px; }
 }
 @media (max-width:369px) {
+  .preview-tools { gap: 7px; }
+  .preview-mode button { padding-inline: 6px; }
+  .review-nav .review-picker svg { width: 11px; }
   .review-top { grid-template-columns: 1fr auto auto; }
   .review-brand { padding-left: 9px; }
   .review-brand img { width: 62px; }
