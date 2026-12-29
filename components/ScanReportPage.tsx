@@ -25,7 +25,7 @@ import { trackOpenWithEvents } from '../lib/scanEvents';
 import { DtcGrowthReport } from './DtcGrowthReport';
 import ScanWalkthroughVideo from './ScanWalkthroughVideo';
 import ScanStoryReport, {useStudio as studioEnabled, V2Guard} from './scan/story/ScanStoryReport';
-import {servesPipeline} from './scan/story/pipeline/release';
+import {servesPipeline,usesSeparateChannels} from './scan/story/pipeline/release';
 const PipelineReport=React.lazy(()=>import('./scan/story/pipeline/Report'));
 import {toStoryFixture} from './scan/story/adapter';
 import {validateEdition} from './scan/story/validate';
@@ -5353,7 +5353,7 @@ const ScanReportPage: React.FC = () => {
       return <><ScanWalkthroughVideo slug={scan.company_slug}/>{pipeline?
         <V2Guard key={scan.company_slug} fallback={existing}>
           <React.Suspense fallback={<div role="status" className="min-h-screen bg-stone-950 text-stone-100 p-8">Loading your LinkedIn plan…</div>}>
-            <PipelineReport key={scan.company_slug} fixture={fixture} edition={edition}/>
+            <PipelineReport separate={usesSeparateChannels(scan.created_at)} key={scan.company_slug} fixture={fixture} edition={edition}/>
           </React.Suspense>
         </V2Guard>:existing}</>;
     }

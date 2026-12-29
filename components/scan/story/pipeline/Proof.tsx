@@ -224,7 +224,7 @@ export function Evidence({ panel, show }: { panel: ProofPanel; show: ShowProof }
   }
 }
 
-export function Proof({ show, company }: { show: ShowProof; company: string }) {
+export function Proof({ show, company, separate }: { separate?: boolean; show: ShowProof; company: string }) {
   return (
     <>
       <section id="results" className="scene20" data-scan-section="follow-up">
@@ -346,6 +346,25 @@ export function Proof({ show, company }: { show: ShowProof; company: string }) {
               </button>
             </div>
           </div>
+          {separate && (
+            <div className="parallel" aria-label="Two booking timelines, synchronized with the calendar">
+              <div>
+                <b>Krack’d Snacks</b>
+                <span className="timeline-track">
+                  <i />
+                  <strong>Review sent</strong>
+                  <em>Booked Sep 30</em>
+                </span>
+              </div>
+              <div>
+                <b>Panther Vision</b>
+                <span className="timeline-track">
+                  <i />
+                  <em>Booked Aug 6</em>
+                </span>
+              </div>
+            </div>
+          )}
           <div className="proofend">
             <div>
               <h3>We booked calls with five founders</h3>

@@ -24,12 +24,14 @@ export function Audience({
   fixture: f,
   role,
   explain,
+  separate,
 }: {
   fixture: JourneyFixture;
   role: string;
   explain: () => void;
+  separate?: boolean;
 }) {
-  const samples = samplesFor(f);
+  const samples = samplesFor(f).filter((s) => !separate || s.label !== 'Other posts');
   const [index, select] = useState(0),
     sample = samples[index];
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -98,6 +100,11 @@ export function Audience({
                 onClick={() => select(i)}
               >
                 {s.label} <b>{((s.matches / s.total) * 100).toFixed(1)}%</b>
+                {separate && (
+                  <small>
+                    {s.matches.toLocaleString('en')} of {s.total.toLocaleString('en')}
+                  </small>
+                )}
               </button>
             ))}
           </div>
@@ -107,8 +114,8 @@ export function Audience({
   );
 }
 
-export function Criteria({ fixture: f }: { fixture: JourneyFixture }) {
-  const samples = samplesFor(f);
+export function Criteria({ fixture: f, separate }: { fixture: JourneyFixture; separate?: boolean }) {
+  const samples = samplesFor(f).filter((s) => !separate || s.label !== 'Other posts');
   return (
     <>
       <h3>Who we counted</h3>

@@ -53,7 +53,12 @@ function calendar(root, scope, modal) {
     [9630, 60],
   ];
   const finish = keys[keys.length - 1][0];
+  const parallel = one('.parallel');
   function position(n) {
+    if (parallel) {
+      parallel.style.setProperty('--progress', String(n / 60));
+      parallel.style.setProperty('--short', String(Math.min(n / 5, 1)));
+    }
     let j = n >= 5 ? 1 : 0,
       t = (n - pos[j]) / (pos[j + 1] - pos[j]);
     const y = distances[j] + (distances[j + 1] - distances[j]) * t;
@@ -409,7 +414,7 @@ export function startMotion(root) {
   };
   window.addEventListener('scroll', update, { passive: true, signal: scope.signal });
   update();
-  wires(root, scope, reduced);
+  if (root.querySelector('.map20')) wires(root, scope, reduced);
   calendar(root, scope, root.querySelector('dialog'));
   return () => {
     scope.abort();

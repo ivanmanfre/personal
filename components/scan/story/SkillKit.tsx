@@ -33,7 +33,7 @@ function checksOf(body: string) {
 }
 
 /** The lead magnet as a Claude skill kit: pick a skill, read its SKILL.md, copy it, or take the whole kit as a zip. */
-export function SkillKit() {
+export function SkillKit({publisher=false}:{publisher?:boolean}={}) {
   const plan = useStory(), r = plan.resource, p = brandPalette(r.brand), skills = (r.options[0]?.skills || []) as Skill[];
   const [index, setIndex] = useState(0), [copied, setCopied] = useState(''), [error, setError] = useState(false);
   const s = skills[Math.min(index, skills.length - 1)];
@@ -43,7 +43,7 @@ export function SkillKit() {
   function download() { downloadSkills(plan.brand, r.title, skills); }
   if (!s) return null;
   const checks = checksOf(s.body);
-  return <article className="brand-resource skill-kit" aria-label="Lead magnet sample" style={{ '--res-dark': p.dark, '--res-light': p.light, '--res-accent': p.accent, '--res-accent-ink': p.accentInk, '--res-mark': p.textOnLight, '--res-mark-dark': p.textOnDark, '--res-font': brandFont(r.brand.font) } as React.CSSProperties}>
+  return <article className="brand-resource skill-kit" aria-label={publisher?plan.resource.title:"Lead magnet sample"} style={{ '--res-dark': p.dark, '--res-light': p.light, '--res-accent': p.accent, '--res-accent-ink': p.accentInk, '--res-mark': p.textOnLight, '--res-mark-dark': p.textOnDark, '--res-font': brandFont(r.brand.font) } as React.CSSProperties}>
     <header className="brand-resource-bar"><BrandMark ground={p.dark} height={24}/><span>{plan.magnet}</span></header>
     <div className="brand-resource-grid">
       <aside className="brand-resource-side">
@@ -60,7 +60,7 @@ export function SkillKit() {
         {checks.steps.length > 0 && <div className="skill-kit-checks"><h5>What it checks</h5><ol>{checks.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>{checks.flags.length > 0 && <><h5>What it flags</h5><ul>{checks.flags.map((x, i) => <li key={i}>{x}</li>)}</ul></>}</div>}
         <div className="skill-kit-try"><span>Try it: paste this into Claude</span><p>{s.tryIt}</p><button onClick={() => copy('prompt')}>{copied === 'prompt' ? <Check size={14}/> : <Copy size={14}/>}<span aria-live="polite">{copied === 'prompt' ? 'Copied' : 'Copy prompt'}</span></button></div>
         <div className="skill-kit-file"><header><span>SKILL.md</span><button onClick={() => copy('skill')}>{copied === 'skill' ? <Check size={14}/> : <Copy size={14}/>}<span aria-live="polite">{copied === 'skill' ? 'Copied' : 'Copy SKILL.md'}</span></button></header><details key={s.name}><summary>Read the full SKILL.md, the file Claude follows</summary><div className="skill-kit-md"><SkillBody body={s.body}/></div></details></div>
-        <small>Example skills built for this page. Businesses and numbers inside are illustrative.</small>
+        <small>{publisher?'Businesses and numbers inside are illustrative.':'Example skills built for this page. Businesses and numbers inside are illustrative.'}</small>
       </div>
     </div>
   </article>;

@@ -14,6 +14,9 @@ import { directions } from './research';
 import { startMotion } from './motion.js';
 import ivan from './art/ivan-smile-g-1100.webp';
 import './report.css';
+import { Bookings, HeroCopy, Pipeline as Outreach, Qualification as Fit, useChapters } from './v21/Acquisition';
+import { Publishing as FounderPosts } from './v21/Publishing';
+import { scannedImage } from './v21/data';
 
 const tabs = [
   ['findings', 'Pipeline'],
@@ -23,18 +26,56 @@ const tabs = [
   ['handoff', 'Brief'],
   ['ownership', 'Service'],
 ];
-export default function Report({ fixture, edition }: { fixture: JourneyFixture; edition: StoryEdition }) {
+export default function Report({
+  fixture: rawFixture,
+  edition,
+  separate = false,
+}: {
+  separate?: boolean;
+  fixture: JourneyFixture;
+  edition: StoryEdition;
+}) {
+  const fixture = useMemo(
+    () =>
+      separate
+        ? {
+            ...rawFixture,
+            founder: {
+              ...rawFixture.founder,
+              avatarUrl: scannedImage(rawFixture.founder.avatarUrl, rawFixture.slug, 'avatar'),
+            },
+          }
+        : rawFixture,
+    [rawFixture, separate],
+  );
   const { founder, slug } = fixture;
   const plan = useMemo(
     () => ({
       ...edition,
+      ...(separate
+        ? {
+            resource: {
+              ...edition.resource,
+              brand: {
+                ...edition.resource.brand,
+                logo: scannedImage(edition.resource.brand.logo, slug, 'logo'),
+                font:
+                  typeof edition.resource.brand.font === 'string' &&
+                  /^[a-zA-Z0-9 -]{2,64}$/.test(edition.resource.brand.font)
+                    ? edition.resource.brand.font
+                    : undefined,
+              },
+            },
+          }
+        : {}),
       brand: /^\s*[{[#]/.test(edition.brand) ? edition.companyName : edition.brand.trim() || edition.companyName,
     }),
-    [edition],
+    [edition, separate, slug],
   );
   const company = plan.brand || founder.company || 'your team';
-  const items = useMemo(() => directions(fixture, plan), [fixture, plan]);
+  const items = useMemo(() => (separate ? [] : directions(fixture, plan)), [separate, fixture, plan]);
   const ref = useRef<HTMLDivElement>(null);
+  useChapters(ref, separate);
   const modal = useRef<HTMLDialogElement>(null);
   const [panel, display] = useState<React.ReactNode>(null);
   const show = useCallback((next: React.ReactNode) => display(next), []);
@@ -72,7 +113,7 @@ export default function Report({ fixture, edition }: { fixture: JourneyFixture; 
   }, [panel]);
   return (
     <StoryContext.Provider value={plan}>
-      <div className="ios-report" data-report-version="20.1" id="top" ref={ref}>
+      <div className="ios-report" data-report-version={separate ? '21.1' : '20.1'} id="top" ref={ref}>
         <a href="#findings" className="skip">
           Skip to the pipeline
         </a>
@@ -85,7 +126,11 @@ export default function Report({ fixture, edition }: { fixture: JourneyFixture; 
             <nav aria-label="Report">
               {tabs.map(([id, title]) => (
                 <a key={id} href={'#' + id}>
-                  {title}
+                  {separate && id === 'findings'
+                    ? 'Outreach'
+                    : separate && id === 'publishing'
+                      ? 'Publishing'
+                      : title}
                 </a>
               ))}
             </nav>
@@ -119,26 +164,48 @@ export default function Report({ fixture, edition }: { fixture: JourneyFixture; 
                 your <em>revenue line.</em>
               </h1>
               <p>
-                We find potential clients for {company} through the topics they engage with on LinkedIn. We publish
-                five posts a week in your voice, start conversations and book qualified calls.
+                {separate ? (
+                  <HeroCopy plan={plan} />
+                ) : (
+                  <>
+                    We find potential clients for {company} through the topics they engage with on LinkedIn. We
+                    publish five posts a week in your voice, start conversations and book qualified calls.
+                  </>
+                )}
               </p>
-              <a className="button" href="#findings" data-scan-click="see-findings">
-                See who we’d reach{' '}
+              <a
+                className="button"
+                href={separate ? '#bookings' : '#findings'}
+                data-scan-click={separate ? 'see-bookings' : 'see-findings'}
+              >
+                {separate ? 'See how we book calls' : 'See who we’d reach'}{' '}
                 <i>
                   <Glyph name="down" />
                 </i>
               </a>
             </div>
             <Audience
+              separate={separate}
               fixture={fixture}
               role={plan.segments[0]?.label || plan.buyerRole}
-              explain={() => show(<Criteria fixture={fixture} />)}
+              explain={() => show(<Criteria fixture={fixture} separate={separate} />)}
             />
           </section>
-          <Pipeline {...props} />
-          <Publishing fixture={fixture} show={show} />
-          <Qualification {...props} />
-          <Proof show={evidence} company={company} />
+          {separate ? (
+            <>
+              <Bookings show={evidence} />
+              <Outreach fixture={fixture} show={show} />
+              <FounderPosts fixture={fixture} show={show} />
+              <Fit show={show} />
+            </>
+          ) : (
+            <>
+              <Pipeline {...props} />
+              <Publishing fixture={fixture} show={show} />
+              <Qualification {...props} />
+            </>
+          )}
+          <Proof separate={separate} show={evidence} company={company} />
           <section className="wrap scene20" id="ownership" data-scan-section="service">
             <h2>
               We run LinkedIn. <span>You take the calls.</span>

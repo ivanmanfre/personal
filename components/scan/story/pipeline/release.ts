@@ -17,3 +17,10 @@ export function servesPipeline(
     Date.parse(createdAt) >= Date.parse(PIPELINE_START)
   );
 }
+
+// A link keeps its edition even when the site or its static shell is regenerated.
+export const SEPARATE_CHANNELS_START = '2026-12-29T11:45:00Z';
+
+export function usesSeparateChannels(createdAt?: string) {
+  return !!createdAt && Date.parse(createdAt) >= Date.parse(SEPARATE_CHANNELS_START);
+}

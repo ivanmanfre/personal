@@ -83,7 +83,7 @@ export function openingQuestion(s: Signal | undefined) {
     : '';
 }
 
-export function signalsFor(f: JourneyFixture): Signal[] {
+export function signalsFor(f: JourneyFixture, eligible?: (s: Signal) => boolean): Signal[] {
   if (f.heroRejected) return [];
   const outside = f.outsideBuyers;
   const existing = new Set([f.founder.name, ...(f.audience?.existing_clients || []).map((c) => c.name)].map(key));
@@ -135,6 +135,7 @@ export function signalsFor(f: JourneyFixture): Signal[] {
     }
   const when = calendarDate(f.source.capturedOn);
   const valid = input.filter((r) => {
+    if (eligible && !eligible(r)) return false;
     if (!key(r.name) || existing.has(key(r.name)) || !text(r.role || r.headline)) return false;
     if (r.company && key(r.company) === key(f.founder.company)) return false;
     if (r.date && when && r.date > when) return false;
