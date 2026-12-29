@@ -6,6 +6,7 @@ import { fmtWhen } from '../data/model';
 import { lineKey, pinsOf, reviewOf } from '../data/review';
 import { feedOpening, moreLabel } from '../data/feed';
 import jonathan from '../../../public/content-system/jonathan-portrait.jpg';
+import mattan from '../brand/mattan-portrait.jpg';
 import { useLocal } from '../data/store';
 import { Artwork, type Annotation } from './Artwork';
 import { videoTime, type NoteTarget } from '../data/feedback';
@@ -162,7 +163,10 @@ export function LinkedInPost({ post, model, notes = false, compact = false, edit
 
   const when = post.publishedAt ? fmtWhen(post.publishedAt, model.theme.tz).day : post.scheduledAt ? fmtWhen(post.scheduledAt, model.theme.tz).day : 'Draft';
   const f = model.founder;
-  const avatar = f.avatar || (model.theme.edition === 'swish' && f.name === 'Jonathan Kiekbusch' ? jonathan : undefined);
+  const avatar = f.avatar || (
+    model.theme.edition === 'swish' && f.name === 'Jonathan Kiekbusch' ? jonathan :
+    model.theme.edition === 'rise' && f.name === 'Mattan Danino' ? mattan : undefined
+  );
   const mediaTools = onMedia && !editing && (post.image || post.videoUrl) && (
     <div className="artwork-note" data-testid="media-note">
       {!post.videoUrl && <span>Tap the artwork to pin a note</span>}

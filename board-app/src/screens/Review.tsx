@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock3, Image, Link2, ListChecks, MessageCircle, MessageSquareText, Monitor, PenLine, Play, Smartphone, Undo2, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock3, Link2, ListChecks, MessageCircle, MessageSquareText, PenLine, Undo2, X } from 'lucide-react';
 import type { Model, Post } from '../data/model';
-import { feedbackFor, formatOf } from '../data/overview';
+import { feedbackFor } from '../data/overview';
 import { nextInReview, reviewState, type ReviewState } from '../data/feedback';
 import { plural } from '../data/copy';
 import { useLocal } from '../data/store';
 import { LinkedInPost } from '../ui/LinkedInPost';
 import { Comments } from '../ui/Comments';
-import { DiscussionTabs } from '../ui/discussion';
+import { DiscussionTabs, PreviewToolbar } from '../ui/discussion';
 import { useDiscussion } from '../ui/useDiscussion';
 import { Thumb, useIsPhone, useMedia } from '../ui/kit';
 import { Why } from './Focus';
@@ -59,18 +59,11 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
   const phone = useIsPhone();
   const stacked = useMedia('(max-width: 935px)');
   const picker = useRef<HTMLDialogElement>(null);
-  // The toolbar sets a reading preference for the batch. "…more" and links
-  // from the comments expand just the current post.
-  const [fullBatch, setFullBatch] = useState(false);
-  const [phoneWidth, setPhoneWidth] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const full = fullBatch || expanded;
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const post = queue[idx];
   const layout = useRef<HTMLDivElement>(null);
-  const reveal = () => setExpanded(true);
-  const d = useDiscussion(post?.id || '', layout, false, reveal);
+  const d = useDiscussion(post?.id || '', layout);
   const all = [...m.comments, ...local.comments];
   const feedback = feedbackFor(all, isResolved);
   const states = queue.map(p => p.id === saving?.id ? saving.prior : reviewState(current.get(p.id), statusOf, !!feedback.get(p.id)?.requested, later.has(p.id)));
@@ -108,7 +101,6 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
   const show = (i: number) => {
     if (i < 0 || i >= queue.length) return;
     picker.current?.close();
-    if (i !== idx) setExpanded(false);
     setError(''); setSummary(false); setIdx(i); setEditing(false);
     d.setChat(false); d.setTab('comments');
   };
@@ -191,18 +183,6 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
     return () => window.removeEventListener('keydown', key);
   });
 
-  const format = post && formatOf(post);
-  const hasMedia = post && !!(post.image || post.videoUrl);
-  const readAs = (showAll: boolean) => {
-    setExpanded(false);
-    setFullBatch(showAll);
-    d.setArt(false);
-    panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
-  };
-  const jumpMedia = () => {
-    d.setArt(!d.art);
-    panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
-  };
   const previous = receipt && queue.findIndex(p => p.id === receipt.id);
   const banner = error ? <span role="alert" className="review-error">{error}</span> :
     receipt && previous != null && previous >= 0 && states[previous] === receipt.action ? (
@@ -274,29 +254,14 @@ export function Review({ m, startId, subset, onClose, onPost }: Props) {
         </nav>
       </dialog>
       <div ref={layout} className="review-layout" data-chat={d.chat} data-edit={editing}>
-        <section className="review-preview scroll-quiet" data-art={d.art && !editing} data-narrow={!phone && phoneWidth && !d.art && !editing} key={post.id} aria-label="LinkedIn preview">
+        <section className="review-preview scroll-quiet" data-art={d.art && !editing} data-narrow={!phone && d.phoneWidth && !d.art && !editing} key={post.id} aria-label="LinkedIn preview">
           <div className="review-inner">
-            <div className="preview-tools">
-              {editing || d.art ? <span>{editing ? 'Edit post' : post.format}</span> :
-                <div className="preview-mode" role="group" aria-label="LinkedIn preview">
-                  <button aria-pressed={!full} onClick={() => readAs(false)} aria-label="Feed preview">
-                    <span className="network-mark" aria-hidden>in</span><span>Feed<span className="mode-long"> preview</span></span>
-                  </button>
-                  <button aria-pressed={full} onClick={() => readAs(true)} title="Keep the full text open for this batch">Full post</button>
-                </div>}
-              {!phone && !editing && !d.art && <button onClick={() => {
-                setPhoneWidth(!phoneWidth);
-                panel.current?.querySelector('.review-preview')?.scrollTo({ top: 0 });
-              }} data-testid="preview-width" title={phoneWidth ? 'Show at desktop width' : 'Show at phone width'}>
-                {phoneWidth ? <><Monitor size={15}/> Desktop</> : <><Smartphone size={15}/> Phone</>}
-              </button>}
-              {hasMedia && !editing && <button onClick={jumpMedia}>{d.art ? <ArrowLeft size={14}/> : post.videoUrl ? <Play size={14}/> : <Image size={14}/>}
-                {d.art ? 'Back to post' : format === 'Video' ? 'Watch video' : format === 'Carousel' ? 'View slides' : 'View image'}</button>}
+            <PreviewToolbar post={post} d={d} phone={phone} editing={editing}>
               {eligible && !editing && <button disabled={locked} onClick={() => { d.setArt(false); setEditing(true); }} data-testid="focus-edit"><PenLine size={15}/> Edit <kbd>E</kbd></button>}
-            </div>
+            </PreviewToolbar>
             <ReviewCard post={post} approve={accept} later={skip} enabled={phone && !reduce && actionable && !d.chat && !d.art}>
               <LinkedInPost post={post} model={m} notes={!editing} editing={editing} onEditDone={() => setEditing(false)}
-                feed={{ full, reveal, art: d.art }}
+                feed={d.feed}
                 active={d.active} changes onLineMarker={d.openThread} onAnnotate={i => d.note(post, i)} onMedia={d.media}/>
             </ReviewCard>
           </div>

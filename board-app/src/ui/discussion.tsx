@@ -1,8 +1,36 @@
-import { BookOpen, MessageCircle } from 'lucide-react';
-import { useId } from 'react';
+import { ArrowLeft, BookOpen, Image, MessageCircle, Monitor, Play, Smartphone } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import type { Post } from '../data/model';
+import { formatOf } from '../data/overview';
 import { motion } from 'framer-motion';
 import { SPRING } from './kit';
 import type { Discussion } from './useDiscussion';
+
+export function PreviewToolbar({ post, d, phone, editing, children }: {
+  post: Post; d: Discussion; phone: boolean; editing: boolean; children?: ReactNode;
+}) {
+  const { feed: { full }, phoneWidth } = d;
+  const readAs = (all: boolean) => { d.readAs(all); d.resetScroll(); };
+  const format = formatOf(post);
+  return <div className="preview-tools">
+    {editing || d.art ? <span>{editing ? 'Edit post' : post.format}</span> :
+      <div className="preview-mode" role="group" aria-label="LinkedIn preview">
+        <button aria-pressed={!full} onClick={() => readAs(false)} aria-label="Feed preview">
+          <span className="network-mark" aria-hidden>in</span><span>Feed<span className="mode-long"> preview</span></span>
+        </button>
+        <button aria-pressed={full} onClick={() => readAs(true)} title="Keep the full text open across posts">Full post</button>
+      </div>}
+    {!phone && !editing && !d.art && <button onClick={() => { d.setPhoneWidth(!phoneWidth); d.resetScroll(); }}
+      data-testid="preview-width" title={phoneWidth ? 'Show at desktop width' : 'Show at phone width'}>
+      {phoneWidth ? <><Monitor size={15}/> Desktop</> : <><Smartphone size={15}/> Phone</>}
+    </button>}
+    {(post.image || post.videoUrl) && !editing && <button onClick={() => { d.setArt(!d.art); d.resetScroll(); }}>
+      {d.art ? <ArrowLeft size={14}/> : post.videoUrl ? <Play size={14}/> : <Image size={14}/>}
+      {d.art ? 'Back to post' : format === 'Video' ? 'Watch video' : format === 'Carousel' ? 'View slides' : 'View image'}
+    </button>}
+    {children}
+  </div>;
+}
 
 export function DiscussionTabs({ d, details = false }: { d: Discussion; details?: boolean }) {
   const id = useId();
